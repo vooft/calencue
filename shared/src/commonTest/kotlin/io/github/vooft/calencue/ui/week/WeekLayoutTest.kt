@@ -6,10 +6,11 @@ import io.github.vooft.calencue.domain.Week
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
+import kotlinx.datetime.atStartOfDayIn
 
 class WeekLayoutTest : FunSpec({
     val zone = TimeZone.UTC
@@ -17,7 +18,7 @@ class WeekLayoutTest : FunSpec({
     val monday = LocalDate(2026, 12, 28)
     val tuesday = LocalDate(2026, 12, 29)
 
-    fun at(date: LocalDate, hour: Int, minute: Int = 0) = LocalDateTime(date.year, date.month, date.day, hour, minute).toInstant(zone)
+    fun at(date: LocalDate, hour: Int, minute: Int = 0) = date.atStartOfDayIn(zone) + hour.hours + minute.minutes
 
     fun timed(id: String, startDate: LocalDate, startHour: Int, startMinute: Int, endDate: LocalDate, endHour: Int, endMinute: Int) =
         CalendarEvent(
