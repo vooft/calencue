@@ -1,12 +1,10 @@
 package io.github.vooft.calencue
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 
-class SharedLogicAndroidHostTest {
-
-    @Test
-    fun example() {
-        assertEquals(3, 1 + 2)
+class SharedLogicAndroidHostTest : FunSpec({
+    test("example") {
+        (1 + 2) shouldBe 3
     }
-}
+})
