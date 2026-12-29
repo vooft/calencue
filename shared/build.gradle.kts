@@ -82,7 +82,7 @@ kotlin {
         binaries.executable()
     }
     
-    androidLibrary {
+    android {
        namespace = "io.github.vooft.calencue.shared"
        compileSdk {
            version = release(libs.versions.android.compileSdk.get().toInt()) {
