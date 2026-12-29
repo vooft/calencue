@@ -1,0 +1,12 @@
+# Copy the keys below into local.properties (which is not committed) and fill them in.
+# See docs/implementation-plan.md, "Prerequisite: Google Cloud Setup".
+# Each value can also be supplied through the environment variable named beside it.
+
+# CALENCUE_GOOGLE_DESKTOP_CLIENT_ID
+calencue.google.desktop.clientId=
+# CALENCUE_GOOGLE_DESKTOP_CLIENT_SECRET
+calencue.google.desktop.clientSecret=
+# CALENCUE_GOOGLE_IOS_CLIENT_ID
+calencue.google.ios.clientId=
+# CALENCUE_GOOGLE_WEB_CLIENT_ID
+calencue.google.web.clientId=
