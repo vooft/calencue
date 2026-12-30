@@ -8,6 +8,7 @@ import io.github.vooft.calencue.notes.NotesState
 import io.github.vooft.calencue.notes.NotesStore
 import io.github.vooft.calencue.notes.NotesUnavailableException
 import io.github.vooft.calencue.util.Logger
+import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +72,11 @@ class EventPanelViewModel(
     /** The notes spreadsheet had disappeared and a new one was created by the last save. */
     val sheetRecreated: StateFlow<Boolean> = _sheetRecreated.asStateFlow()
 
+    // Set from the UI thread and cleared from the state scope when the account changes.
+    @Volatile
     private var pendingAction: (() -> Unit)? = null
+
+    /** Only touched on [scope]. */
     private var latestNotes: NotesState = NotesState.NotLoaded
 
     init {
@@ -92,7 +97,7 @@ class EventPanelViewModel(
     /** Opens the panel for [event], asking first if the current note has unsaved changes. */
     fun select(event: CalendarEvent) {
         if (_state.value?.event?.id == event.id) return
-        guard { open(event) }
+        guard { scope.launch { open(event) } }
     }
 
     /** Closes the panel, asking first if the note has unsaved changes. */
@@ -141,10 +146,10 @@ class EventPanelViewModel(
         _sheetRecreated.value = false
     }
 
-    private fun open(event: CalendarEvent) {
+    private suspend fun open(event: CalendarEvent) {
         val saved = savedText(event.id)
         _state.value = EventPanelState(event, savedText = saved, draft = saved, notesAvailable = latestNotes !is NotesState.Unavailable)
-        scope.launch { reloadIfStale() }
+        reloadIfStale()
     }
 
     private fun write(event: CalendarEvent, text: String) {

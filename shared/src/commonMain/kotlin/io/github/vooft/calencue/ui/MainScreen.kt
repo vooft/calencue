@@ -149,7 +149,8 @@ fun MainScreen(
             .focusable()
             .onKeyEvent { event ->
                 val plainKeyDown = event.type == KeyEventType.KeyDown && !event.isCtrlPressed && !event.isMetaPressed && !event.isAltPressed
-                if (!plainKeyDown || editorFocused || settingsOpen || confirmDiscard) return@onKeyEvent false
+                val typing = editorFocused && panel != null
+                if (!plainKeyDown || typing || settingsOpen || confirmDiscard) return@onKeyEvent false
                 when (event.key) {
                     Key.T -> panelViewModel.guard(weekViewModel::showToday)
                     Key.DirectionLeft -> panelViewModel.guard(weekViewModel::showPrevious)
@@ -285,7 +286,13 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    // Key shortcuts need focus on the screen itself, also after the note editor that held it has gone.
+    LaunchedEffect(panel == null) {
+        if (panel == null) {
+            editorFocused = false
+            focusRequester.requestFocus()
+        }
+    }
 
     // Dialogs handle back themselves; behind them an overlay drawer closes first, then the event panel.
     BackAction(enabled = panel != null && !overlayDrawerOpen, onBack = panelViewModel::close)
