@@ -120,6 +120,17 @@ starting with `[calencue]` and containing `Reminders:` name every reminder that
 was added, changed or removed, and the reason an event with a note got none.
 Events appear there as a short tag and their times, never by title.
 
+On iOS these lines go to the system log, so they can be read without starting
+the app from Xcode. With the phone connected, the Console app on the Mac shows
+them live. To fetch what was logged while the phone was away:
+
+```shell
+sudo log collect --device --last 2h --output calencue.logarchive
+open calencue.logarchive   # then filter for "calencue"
+```
+
+iOS decides how long it keeps the lines, usually hours to a few days.
+
 The reminder logic is covered by tests. The author has seen a reminder for a
 real event arrive on iOS, and the test reminder on iOS and on macOS started
 from Gradle. Not yet seen: a reminder for a real event on any other platform,

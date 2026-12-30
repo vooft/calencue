@@ -10,14 +10,17 @@ interface Logger {
     fun warn(message: String, cause: Throwable? = null)
 }
 
-/** Prints every line with the local time of day, as not every console adds one. */
+/** Where a platform keeps its log lines: the console, or the system log where a console is rarely attached. */
+internal expect fun writeLogLine(line: String)
+
+/** Writes every line with the local time of day, as not every log adds one. */
 object PrintLogger : Logger {
-    override fun info(message: String) = println("[calencue] ${timeOfDay()} $message")
+    override fun info(message: String) = writeLogLine("[calencue] ${timeOfDay()} $message")
 
     override fun warn(message: String, cause: Throwable?) {
         // Only the type: a message can quote a response body, and those may contain tokens or note text.
         val suffix = cause?.let { " (${it::class.simpleName})" }.orEmpty()
-        println("[calencue] ${timeOfDay()} WARN $message$suffix")
+        writeLogLine("[calencue] ${timeOfDay()} WARN $message$suffix")
     }
 
     private fun timeOfDay(): String {

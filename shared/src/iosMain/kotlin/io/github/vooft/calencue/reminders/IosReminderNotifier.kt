@@ -50,14 +50,18 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
         val pending = pendingIdentifiers()
         val obsolete = pending.filterNot { it in wanted || it == Reminder.TEST_ID }
         if (obsolete.isNotEmpty()) center.removePendingNotificationRequestsWithIdentifiers(obsolete)
-        reminders.forEach(::add)
-        logger.info("iOS: ${pending.size} notifications were pending, ${obsolete.size} removed, ${reminders.size} handed over")
+        reminders.forEach { add(it) }
+        logger.info(
+            "iOS: ${pending.size} notifications were pending, ${obsolete.size} removed, ${reminders.size} handed over; " +
+                "the system now holds ${pendingIdentifiers().size}",
+        )
         if (reminders.isNotEmpty() && !notificationsAllowed()) logger.warn("iOS: notifications are not allowed for the app; reminders will not appear")
     }
 
     override suspend fun showTest(reminder: Reminder) = add(reminder)
 
-    private fun add(reminder: Reminder) {
+    /** Returns when iOS has taken the request or refused it. */
+    private suspend fun add(reminder: Reminder) {
         val content = UNMutableNotificationContent().apply {
             setTitle(reminder.title)
             setBody(reminder.text)
@@ -67,9 +71,12 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
         val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds, repeats = false)
         val request = UNNotificationRequest.requestWithIdentifier(reminder.eventId, content, trigger)
         val tag = eventTag(reminder.eventId)
-        center.addNotificationRequest(request) { error ->
-            if (error != null) logger.warn("iOS did not accept the reminder for event $tag (code ${error.code})")
+        val errorCode = suspendCancellableCoroutine { continuation ->
+            center.addNotificationRequest(request) { error ->
+                if (continuation.isActive) continuation.resume(error?.code)
+            }
         }
+        if (errorCode != null) logger.warn("iOS did not accept the reminder for event $tag (code $errorCode)")
     }
 
     @OptIn(ExperimentalForeignApi::class)
