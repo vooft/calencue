@@ -90,6 +90,23 @@ The file is ignored by git. The team id is appended to the bundle id.
 On the web, Google only hands the page an access token that lasts about an
 hour; after that the app asks you to sign in again with one click.
 
+## Reminders
+
+Settings has a switch "Notify me before events that have a note" and a lead
+time. A reminder shows the event's title and start time, never the note. There
+is no server, so reminders are local notifications:
+
+| Platform | Behaviour |
+|---|---|
+| Android | Delivered when the app is closed too; the app refreshes them in the background about every fifteen minutes |
+| iOS | Delivered when the app is closed too; iOS decides how often the app may refresh them in the background |
+| Desktop | Only while the app is running |
+| Web | Not available |
+
+The reminder logic is covered by tests. Delivery has been tried by the author
+on no device yet: the Android, iOS and desktop notifiers are compiled and the
+iOS app starts with them in the simulator, nothing more.
+
 ## Tests
 
 ```shell

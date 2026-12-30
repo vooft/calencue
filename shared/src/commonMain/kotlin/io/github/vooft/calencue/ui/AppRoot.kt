@@ -37,6 +37,8 @@ fun AppRoot() {
                 panelViewModel = koinInject(),
                 accountsViewModel = accounts,
                 settings = koinInject(),
+                // Also what starts the reminder scheduler: it is created here, once someone is signed in.
+                reminders = koinInject(),
                 notesLoadFailed = coordinator.notesLoadFailed,
                 clock = koinInject(),
                 zone = koinInject(),

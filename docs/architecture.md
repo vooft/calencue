@@ -22,6 +22,8 @@ Related documents:
 - A calendar list ("My calendars" / "Other calendars") with show/hide toggles.
 - Exactly one plain-text note per event occurrence: create, edit, clear.
 - A small icon on every event that has a note.
+- An optional reminder before every event that has a note, on Android, iOS
+  and desktop (D17).
 - Notes stored in one Google Sheet per Google account, in that account's Drive.
 - Android, iOS, desktop (JVM) and web (Kotlin/Wasm with a JS fallback) from one
   Compose Multiplatform codebase.
@@ -30,13 +32,14 @@ Related documents:
 
 - Creating, editing or deleting calendar events (Calendar is read-only).
 - Day and month views (planned next; the layout engine is built to allow them).
-- Offline use, local caches that survive a restart, background sync.
+- Offline use, local caches that survive a restart, background sync of
+  anything but reminders.
 - Rich text, attachments, more than one note per event, notes on a whole
   recurring series.
 - A merged view of several accounts.
 - Conflict detection between devices (see [Section 9](#9-concurrency-last-write-wins)).
 - Any CalenCue-operated server.
-- Search, reminders, notifications, widgets.
+- Search, widgets, reminders for events without a note, reminders on the web.
 
 ---
 
@@ -63,6 +66,7 @@ documents.
 | D14 | Desktop token storage | Unencrypted in the user profile is acceptable for v1 | No OS keychain work in v1 |
 | D15 | Licence | MIT | Added with the open-source readiness work |
 | D16 | iOS verification | Simulator only for now | No Apple developer team or device provisioning needed in v1 |
+| D17 | Reminders (2026-12-30) | Local notifications only, no server; only for events with a note; one lead time from settings; the notification shows the event title and time and never the note text; Android, iOS and desktop, where desktop reminds only while the app is running | No push service; a change made elsewhere reaches a closed app only at its next background refresh |
 
 ---
 
@@ -393,6 +397,40 @@ revisited, and refreshed in the background. Nothing is written to disk.
 
 An open note editor is never overwritten by a refresh.
 
+### 10.1 Reminders
+
+Reminders are off until the user turns them on in the settings, which is also
+when the system's notification permission is requested. While they are on, the
+app keeps the platform's pending notifications equal to this plan:
+
+- every timed event in the next seven days that has a note,
+- in every signed-in account, not only the active one,
+- only from calendars that are shown in the week view,
+- at the chosen lead time (5, 10, 15, 30 or 60 minutes) before the start,
+- at most 48, earliest first.
+
+All-day events get no reminder. A reminder whose time has already passed is
+not sent late.
+
+The plan is recomputed when reminders are turned on, when an account signs in
+or out, every fifteen minutes while the app runs, and at every background
+wake-up. A saved or cleared note and a changed lead time update it from the
+events already in memory, without asking Google Calendar again. If Google
+cannot be reached, what was scheduled before stays in place.
+
+An account without any note costs one read of its notes sheet and no Calendar
+request.
+
+| Platform | Delivery | While the app is not open |
+|---|---|---|
+| Android | One alarm per reminder; a broadcast receiver posts the notification | WorkManager wakes the app about every fifteen minutes when a network is available, also after a restart of the device |
+| iOS | Local notifications handed to the system | A background app refresh task, which iOS runs when it chooses and not at all if the app was force-quit or background refresh is switched off |
+| Desktop | A timer inside the app; the notification is shown through the operating system | Nothing: reminders appear only while the app is running |
+| Web | None | None |
+
+Because there is no server, an event moved or a note written on another device
+reaches a closed app only at its next background wake-up.
+
 ---
 
 ## 11. Failure Handling
@@ -421,6 +459,12 @@ An open note editor is never overwritten by a refresh.
   administrators can technically access it. The sign-in screen says so.
 - The app can read no Drive file other than the one it created.
 - Tokens and note text are never logged.
+- A reminder notification contains the event's title and start time and the
+  words "You have a note". The note's text is never put into a notification,
+  so it cannot appear on a lock screen.
+- Pending reminders are held by the operating system until they are shown or
+  replaced: by the alarm service on Android and by the notification centre on
+  iOS. This is the only place where event titles outlive the app's memory.
 - OAuth client ids and the desktop client secret are supplied at build time
   from untracked configuration.
 - Workspace administrators can block third-party apps. If the work account is
@@ -439,10 +483,10 @@ Per platform:
 
 | Platform | Platform-specific code |
 |---|---|
-| Android | Play services authorization adapter, activity hook for the consent screen, app entry point |
-| iOS | `ASWebAuthenticationSession` adapter, Keychain-backed settings, SHA-256 and random bytes, view controller entry point |
-| Desktop | Loopback redirect server, browser launch, Preferences-backed settings, SHA-256 and random bytes, window entry point |
-| Web | Google Identity Services interop, `localStorage`-backed settings, page entry point |
+| Android | Play services authorization adapter, activity hook for the consent screen, alarms, notification receiver and WorkManager worker for reminders, app entry point |
+| iOS | `ASWebAuthenticationSession` adapter, Keychain-backed settings, SHA-256 and random bytes, local notifications and the background refresh task for reminders, view controller entry point |
+| Desktop | Loopback redirect server, browser launch, Preferences-backed settings, SHA-256 and random bytes, in-app reminder timer, window entry point |
+| Web | Google Identity Services interop, `localStorage`-backed settings, page entry point; no reminders |
 
 The web target ships both Wasm and JS builds from the shared `webMain` source
 set.
@@ -493,6 +537,14 @@ verified domain. That is outside v1.
 - Declined events cannot be seen or annotated in the app.
 - The iOS app is verified on the simulator only.
 - Events are shown in the device time zone, not the Google account's.
+- Reminders exist only for events with a note, and not on the web. On desktop
+  they need the app to be running. On iOS their freshness depends on how often
+  the system grants a background refresh.
+- A reminder can be out of date if the event or its note was changed on
+  another device since the app last refreshed.
+- Tapping a reminder opens the app, not the event.
+- On Windows a reminder is shown through a temporary notification-area icon;
+  this path has not been tried on a real machine.
 
 ---
 

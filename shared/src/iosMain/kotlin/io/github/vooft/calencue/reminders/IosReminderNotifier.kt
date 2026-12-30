@@ -1,0 +1,88 @@
+package io.github.vooft.calencue.reminders
+
+import io.github.vooft.calencue.util.Logger
+import kotlin.coroutines.resume
+import kotlin.time.Clock
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.suspendCancellableCoroutine
+import platform.BackgroundTasks.BGAppRefreshTaskRequest
+import platform.BackgroundTasks.BGTaskScheduler
+import platform.Foundation.NSDate
+import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.UserNotifications.UNAuthorizationOptionAlert
+import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotificationRequest
+import platform.UserNotifications.UNNotificationSound
+import platform.UserNotifications.UNTimeIntervalNotificationTrigger
+import platform.UserNotifications.UNUserNotificationCenter
+
+/**
+ * Hands reminders to iOS as local notifications, which it delivers whether or not the app is running.
+ *
+ * iOS keeps the pending notifications, with the event titles, in its own storage until they are delivered or removed.
+ */
+class IosReminderNotifier(private val clock: Clock, private val logger: Logger) : ReminderNotifier {
+    private val center: UNUserNotificationCenter get() = UNUserNotificationCenter.currentNotificationCenter()
+
+    override val isSupported: Boolean = true
+    override val limitation: String =
+        "iOS decides how often CalenCue may check for changes in the background. Open the app now and then to keep reminders up to date."
+
+    override suspend fun requestPermission(): Boolean = suspendCancellableCoroutine { continuation ->
+        center.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound) { granted, _ ->
+            if (continuation.isActive) continuation.resume(granted)
+        }
+    }
+
+    override suspend fun replaceAll(reminders: List<Reminder>) {
+        // Only what is no longer wanted is removed; a request with a known identifier replaces the pending one.
+        val wanted = reminders.map { it.eventId }.toSet()
+        val obsolete = pendingIdentifiers().filterNot { it in wanted }
+        if (obsolete.isNotEmpty()) center.removePendingNotificationRequestsWithIdentifiers(obsolete)
+
+        val now = clock.now()
+        reminders.forEach { reminder ->
+            val content = UNMutableNotificationContent().apply {
+                setTitle(reminder.title)
+                setBody(reminder.text)
+                setSound(UNNotificationSound.defaultSound)
+            }
+            val seconds = ((reminder.fireAt - now).inWholeMilliseconds / MILLIS_PER_SECOND).coerceAtLeast(MIN_INTERVAL_SECONDS)
+            val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds, repeats = false)
+            val request = UNNotificationRequest.requestWithIdentifier(reminder.eventId, content, trigger)
+            center.addNotificationRequest(request) { error ->
+                if (error != null) logger.warn("iOS did not accept a reminder (code ${error.code})")
+            }
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    override fun setBackgroundRefresh(enabled: Boolean) {
+        // Submitting for an identifier without a launch handler is a programming error that iOS answers with a crash.
+        if (!backgroundRefreshRegistered) return
+        val scheduler = BGTaskScheduler.sharedScheduler
+        if (!enabled) {
+            scheduler.cancelTaskRequestWithIdentifier(REFRESH_TASK_ID)
+            return
+        }
+        val request = BGAppRefreshTaskRequest(REFRESH_TASK_ID).apply {
+            earliestBeginDate = NSDate.dateWithTimeIntervalSinceNow(REFRESH_INTERVAL_SECONDS)
+        }
+        // Fails on the simulator and when background refresh is switched off for the app; nothing can be done then.
+        scheduler.submitTaskRequest(request, null)
+    }
+
+    private suspend fun pendingIdentifiers(): List<String> = suspendCancellableCoroutine { continuation ->
+        center.getPendingNotificationRequestsWithCompletionHandler { requests ->
+            val identifiers = requests.orEmpty().mapNotNull { (it as? UNNotificationRequest)?.identifier }
+            if (continuation.isActive) continuation.resume(identifiers)
+        }
+    }
+
+    private companion object {
+        const val MILLIS_PER_SECOND = 1000.0
+        const val MIN_INTERVAL_SECONDS = 1.0
+        const val REFRESH_INTERVAL_SECONDS = 15 * 60.0
+    }
+}

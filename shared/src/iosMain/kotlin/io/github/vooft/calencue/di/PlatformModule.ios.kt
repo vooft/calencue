@@ -12,6 +12,8 @@ import io.github.vooft.calencue.auth.PkceAuthenticator
 import io.github.vooft.calencue.auth.TokenStore
 import io.github.vooft.calencue.config.BuildConfig
 import io.github.vooft.calencue.config.RequiredConfig
+import io.github.vooft.calencue.reminders.IosReminderNotifier
+import io.github.vooft.calencue.reminders.ReminderNotifier
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.darwin.Darwin
 import org.koin.core.module.Module
@@ -26,6 +28,7 @@ actual val platformModule: Module = module {
     single { RequiredConfig.of(RequiredConfig.KEY_IOS_CLIENT_ID to BuildConfig.IOS_CLIENT_ID) }
     single<Settings>(PreferencesSettings) { NSUserDefaultsSettings(NSUserDefaults.standardUserDefaults) }
     single<Settings>(TokenSettings) { KeychainSettings(KEYCHAIN_SERVICE) }
+    single<ReminderNotifier> { IosReminderNotifier(get(), get()) }
     single<GoogleAuthenticator> {
         PkceAuthenticator(
             // iOS clients are public clients: PKCE takes the place of a secret.

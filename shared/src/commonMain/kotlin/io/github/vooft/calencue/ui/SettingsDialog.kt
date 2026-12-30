@@ -4,13 +4,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,15 +25,32 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.vooft.calencue.domain.TimeFormat
 import io.github.vooft.calencue.domain.WeekdayNames
+import io.github.vooft.calencue.reminders.ReminderScheduler
 import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.settings.ThemeMode
 
-/** Week start, time format and theme; every choice applies at once. */
+/**
+ * The reminder part of the settings.
+ *
+ * @property permissionDenied The user asked for reminders but the system does not allow notifications.
+ * @property limitation What to know about reminders on this platform.
+ */
+data class ReminderSettingsUi(
+    val enabled: Boolean,
+    val leadMinutes: Int,
+    val permissionDenied: Boolean = false,
+    val limitation: String? = null,
+)
+
+/** Week start, time format, theme and reminders; every choice applies at once. */
 @Composable
-fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
+fun SettingsDialog(settings: AppSettings, reminders: ReminderScheduler, onDismiss: () -> Unit) {
     val weekStart by settings.weekStart.collectAsState()
     val timeFormat by settings.timeFormat.collectAsState()
     val theme by settings.theme.collectAsState()
+    val remindersEnabled by settings.remindersEnabled.collectAsState()
+    val reminderLead by settings.reminderLeadMinutes.collectAsState()
+    val permissionDenied by reminders.permissionDenied.collectAsState()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -46,6 +66,14 @@ fun SettingsDialog(settings: AppSettings, onDismiss: () -> Unit) {
                     onTimeFormat = settings::setTimeFormat,
                     theme = theme,
                     onTheme = settings::setTheme,
+                    // Hidden where the platform cannot deliver reminders.
+                    reminders = if (reminders.isSupported) {
+                        ReminderSettingsUi(remindersEnabled, reminderLead, permissionDenied, reminders.limitation)
+                    } else {
+                        null
+                    },
+                    onRemindersEnabled = reminders::setEnabled,
+                    onReminderLead = reminders::setLeadMinutes,
                 )
             }
         },
@@ -62,6 +90,9 @@ fun SettingsContent(
     onTimeFormat: (TimeFormat) -> Unit,
     theme: ThemeMode,
     onTheme: (ThemeMode) -> Unit,
+    reminders: ReminderSettingsUi? = null,
+    onRemindersEnabled: (Boolean) -> Unit = {},
+    onReminderLead: (Int) -> Unit = {},
 ) {
     Column {
         Group("Week starts on")
@@ -75,7 +106,47 @@ fun SettingsContent(
         Option("Same as the system", selected = theme == ThemeMode.SYSTEM) { onTheme(ThemeMode.SYSTEM) }
         Option("Light", selected = theme == ThemeMode.LIGHT) { onTheme(ThemeMode.LIGHT) }
         Option("Dark", selected = theme == ThemeMode.DARK) { onTheme(ThemeMode.DARK) }
+
+        if (reminders != null) {
+            Group("Reminders")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .toggleable(value = reminders.enabled, role = Role.Switch, onValueChange = onRemindersEnabled),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Notify me before events that have a note",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                )
+                Switch(checked = reminders.enabled, onCheckedChange = null)
+            }
+            if (reminders.permissionDenied) {
+                Hint("Notifications are turned off for CalenCue. Allow them in the system settings, then try again.", isError = true)
+            }
+            if (reminders.enabled) {
+                AppSettings.REMINDER_LEAD_OPTIONS.forEach { minutes ->
+                    Option(leadLabel(minutes), selected = minutes == reminders.leadMinutes) { onReminderLead(minutes) }
+                }
+            }
+            Hint("A reminder shows the event's title and time, never the text of the note.")
+            reminders.limitation?.let { Hint(it) }
+        }
     }
+}
+
+private fun leadLabel(minutes: Int): String = if (minutes == 60) "1 hour before" else "$minutes minutes before"
+
+@Composable
+private fun Hint(text: String, isError: Boolean = false) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+    )
 }
 
 @Composable

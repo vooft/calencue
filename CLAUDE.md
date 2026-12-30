@@ -48,11 +48,11 @@ All application code is in `:shared`; `androidApp`, `desktopApp`, `webApp` and `
 Layers in `shared/src/commonMain`, top to bottom:
 
 - `ui` (Compose screens, `ui.week` layout engine) and `state` (view models).
-- Application services: `auth.AccountManager`, `calendar.CalendarRepository`, `notes.NotesStore`, `refresh.RefreshCoordinator`.
+- Application services: `auth.AccountManager`, `calendar.CalendarRepository`, `notes.NotesStore`, `refresh.RefreshCoordinator`, `reminders.ReminderScheduler`.
 - `google`: Ktor clients `CalendarApi`, `DriveApi`, `SheetsApi` behind interfaces, with `GoogleHttp` handling tokens, retries and error mapping.
 - `auth.GoogleAuthenticator`: the platform adapter contract.
 
-Platform source sets (`androidMain`, `iosMain`, `jvmMain`, `webMain`) hold only the OAuth user interaction, token and settings storage, crypto primitives and the HTTP engine. `webMain` is shared by the `js` and `wasmJs` targets. Each platform signs in differently: PKCE with a loopback listener on desktop, PKCE in `ASWebAuthenticationSession` on iOS, the Play services authorization API on Android, and a Google Identity Services popup on web (access token only, about one hour, no refresh token).
+Platform source sets (`androidMain`, `iosMain`, `jvmMain`, `webMain`) hold only the OAuth user interaction, token and settings storage, crypto primitives, the HTTP engine and the `ReminderNotifier` that delivers notifications. `webMain` is shared by the `js` and `wasmJs` targets. Each platform signs in differently: PKCE with a loopback listener on desktop, PKCE in `ASWebAuthenticationSession` on iOS, the Play services authorization API on Android, and a Google Identity Services popup on web (access token only, about one hour, no refresh token).
 
 Wiring is Koin: `commonModule` in `di/Koin.kt` plus an `expect val platformModule` per platform. The state layer runs on one shared `CoroutineScope` with `limitedParallelism(1)`; it is confined to one coroutine at a time rather than made thread-safe, so do not introduce other dispatchers there.
 
@@ -61,8 +61,9 @@ Invariants that span several files:
 - Everything is scoped to an account (Google `sub`). Switching the active account discards in-memory calendars, events and notes.
 - Calendar is never written. Events load with `singleEvents=true`, and the occurrence's event id alone is the note key.
 - The notes sheet is located by Drive `appProperties`, not by name. Rows are never deleted, inserted in the middle or reordered; clearing a note blanks its text. Values are written raw. A save re-reads the event-id column to find its row. Concurrent edits are last write wins by design.
-- Nothing is cached on disk except preferences and sign-in tokens.
-- Tokens and note text are never logged.
+- Nothing is cached on disk except preferences and sign-in tokens. Pending reminders are handed to the operating system and are the one place where event titles outlive the app's memory.
+- Tokens and note text are never logged, and note text never goes into a notification.
+- Reminders cover every signed-in account, only events with a note, and only calendars shown in the week view; there is no server, so they are local notifications refreshed by the app itself.
 
 ## Tests
 

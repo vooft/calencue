@@ -25,9 +25,9 @@ Source sets in `:shared`:
 | Source set | Contents |
 |---|---|
 | `commonMain` | All shared code |
-| `androidMain` | Play services authenticator, Android settings factory, OkHttp engine |
-| `iosMain` | `ASWebAuthenticationSession` adapter, Keychain settings, crypto primitives, Darwin engine |
-| `jvmMain` | Loopback authenticator pieces, Preferences settings, crypto primitives, Java engine |
+| `androidMain` | Play services authenticator, Android settings factory, OkHttp engine, reminder alarms, receiver and worker |
+| `iosMain` | `ASWebAuthenticationSession` adapter, Keychain settings, crypto primitives, Darwin engine, reminder notifications and background task |
+| `jvmMain` | Loopback authenticator pieces, Preferences settings, crypto primitives, Java engine, reminder timer |
 | `webMain` | Google Identity Services interop, `localStorage` settings (shared by `js` and `wasmJs`) |
 | `commonTest` | Kotest specs for everything in `commonMain` |
 
@@ -42,6 +42,7 @@ Base package: `io.github.vooft.calencue`.
 | `calendar` | Calendar repository (DTO to domain mapping, colours) |
 | `notes` | Notes store, row codec, sheet initialisation |
 | `refresh` | Refresh coordinator |
+| `reminders` | Reminder plan, scheduler and the platform notifier contract |
 | `settings` | Typed preferences |
 | `ui` | Theme, icons, screens, view models |
 | `ui.week` | Week layout engine and week view composables |
@@ -64,7 +65,8 @@ Versions are managed in `gradle/libs.versions.toml`.
 | Preferences | Multiplatform Settings | A different `Settings` backend per platform |
 | Dependency wiring | Koin | Constructor injection only; no Koin calls inside domain code |
 | Tests | Kotest 6.3 (`FunSpec`, `shouldBe`), Ktor `MockEngine`, `kotlinx-coroutines-test` | Run on every target |
-| Android auth | Google Play services auth | The only new dependency v1 adds |
+| Android auth | Google Play services auth | |
+| Android background work | AndroidX WorkManager | Periodic refresh of reminders while the app is not open |
 
 Deliberately not used:
 
@@ -710,6 +712,8 @@ Behaviour:
 | `weekStart` | `MONDAY`, `SUNDAY` or `SATURDAY` | `MONDAY` |
 | `timeFormat` | `H24` or `H12` | `H24` |
 | `theme` | `SYSTEM`, `LIGHT` or `DARK` | `SYSTEM` |
+| `remindersEnabled` | boolean | `false` |
+| `reminderLeadMinutes` | 5, 10, 15, 30 or 60 | 10 |
 
 Tokens are stored through `TokenStore` in a separate `Settings` instance so
 that the secure backend is used only for secrets.
@@ -907,6 +911,11 @@ Note editor:
 - Week starts on: Monday, Sunday or Saturday.
 - Time format: 24-hour or 12-hour.
 - Theme: system, light or dark.
+- Reminders, hidden on the web: a switch "Notify me before events that have a
+  note"; while it is on, the lead time (5, 10, 15, 30 minutes or 1 hour); a
+  line saying that a reminder never shows the note's text; the platform's
+  limitation if it has one; and an error line if the system refuses
+  notifications.
 - Notes: "Open notes spreadsheet" and the sentence "Your notes live in this
   spreadsheet in your Google Drive. Anyone you share it with can read them."
 - About: version, link to the source repository, the MIT licence and
@@ -1004,8 +1013,8 @@ positions are therefore approximate; this is accepted for v1.
 
 | Koin module | Provides |
 |---|---|
-| `commonModule` | `Json`, `Clock`, `Logger`, `AppSettings`, `AccountManager`, `GoogleHttp`, API clients, `CalendarRepository`, `NotesStore`, `RefreshCoordinator`, view models |
-| `platformModule` (per platform) | `HttpClientEngine`, the two `Settings` instances, `GoogleAuthenticator` and its platform pieces |
+| `commonModule` | `Json`, `Clock`, `Logger`, `AppSettings`, `AccountManager`, `GoogleHttp`, API clients, `CalendarRepository`, `NotesStore`, `RefreshCoordinator`, `ReminderScheduler`, view models |
+| `platformModule` (per platform) | `HttpClientEngine`, the two `Settings` instances, `GoogleAuthenticator` and its platform pieces, `ReminderNotifier` |
 
 Each app entry point starts Koin with both modules before the first
 composition. On Android the platform module is also given the application
@@ -1017,10 +1026,10 @@ context and a holder for the current activity.
 
 | Shell | Responsibilities |
 |---|---|
-| `androidApp` | `INTERNET` permission; `MainActivity` registers the activity-result launcher used by sign-in, publishes itself to the activity holder, sets edge-to-edge content |
+| `androidApp` | `INTERNET` permission; `MainActivity` registers the activity-result launchers used by sign-in and by the notification permission, publishes itself to the activity holder, sets edge-to-edge content. The notification and exact-alarm permissions and the reminder receiver come from the manifest of `:shared` |
 | `desktopApp` | Window titled "CalenCue" with a sensible minimum size; remembers nothing else |
 | `webApp` | Loads the Compose canvas; `index.html` title and favicon; Google Identity Services script is injected on demand by the authenticator |
-| `iosApp` | SwiftUI host for `MainViewController`; provides the presentation anchor for the authentication session |
+| `iosApp` | SwiftUI host for `MainViewController`; provides the presentation anchor for the authentication session; calls `registerReminderBackground()` from the `App` initialiser; `Info.plist` lists the background task identifier and the `fetch` background mode |
 
 Foreground and background are observed in shared code through the lifecycle
 owner that Compose Multiplatform provides on every target, and forwarded to the
@@ -1043,6 +1052,36 @@ Android host, iOS simulator, JS and Wasm.
 | Notes store | In-memory fake `SheetsApi` and `DriveApi`: empty account, create on first save, update in place, clear, duplicates, bad header, half-created file, deleted sheet |
 | Refresh coordinator | Fakes with virtual time: cancellation on week change, partial failure, periodic refresh, account switch |
 | View models | Fakes: unsaved-changes guard, save failure keeps the draft |
+| Reminders | Plan: table of events, notes, lead times and zones. Scheduler: fakes with virtual time and a recording notifier: permission, all accounts, hidden calendars, note changes, periodic refresh, failures, sign-out. Desktop timer: virtual time, sleep and replacement at the due moment. The Android and iOS notifiers are not covered by automated tests |
 | UI | Manual checklist per platform in `implementation-plan.md`; previews with fake data |
 
 No test calls Google. Live verification is manual.
+
+---
+
+## 16. Reminders (`reminders`)
+
+See `architecture.md`, Section 10.1, for the behaviour.
+
+| Type | Role |
+|---|---|
+| `Reminder` | Event id, title, text, time to show it, start of the event |
+| `planReminders` | Pure function from events, the ids of events with a note, lead time, current time, zone and clock format to the reminders to schedule |
+| `ReminderNotifier` | Platform contract: `isSupported`, `limitation`, `requestPermission()`, `replaceAll(reminders)`, `setBackgroundRefresh(enabled)` |
+| `ReminderScheduler` | Loads the next seven days of every account, applies the plan through the notifier, reacts to settings, accounts and notes |
+
+`ReminderScheduler` runs on the state layer's scope. It is created when the
+main screen is first shown, and by the background entry points. It keeps the
+timed events of the coming week per account in memory; nothing about them is
+written to disk by the app.
+
+`refreshNow()` is the entry point for background wake-ups: it returns when the
+notifications are up to date, and does nothing while reminders are off.
+
+| Platform | `ReminderNotifier` |
+|---|---|
+| Android | `AndroidReminderNotifier`: 48 numbered alarm slots, exact where the system allows it; `ReminderReceiver` posts the notification on the "Event reminders" channel; `ReminderRefreshWorker` is the periodic WorkManager job. Alarms are lost when the device restarts and come back with the worker's next run |
+| iOS | `IosReminderNotifier`: `UNUserNotificationCenter` requests keyed by event id; `BGAppRefreshTaskRequest` for the next wake-up. `ReminderBackground.kt` registers the task handler and a delegate that lets reminders appear while the app is on screen |
+| Desktop | `DesktopReminderNotifier`: a coroutine that polls the wall clock, so that a reminder due during sleep is shown on wake-up unless the event has started. Shown with `osascript` on macOS, `notify-send` on Linux and a temporary tray icon on Windows; titles are passed as arguments, never as script text |
+| Web | `NoReminderNotifier` |
+
