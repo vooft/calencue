@@ -103,6 +103,14 @@ is no server, so reminders are local notifications:
 | Desktop | Only while the app is running. The packaged macOS app and the Windows app show a menu-bar or notification-area icon and send reminders under the app's own name; started from Gradle on macOS, reminders appear under "Script Editor" |
 | Web | Not available |
 
+To check that your desktop shows reminders, without waiting for an event, start
+the app with `--test-reminder`; one made-up reminder appears five seconds later:
+
+```shell
+./gradlew :desktopApp:run --args="--test-reminder"
+open desktopApp/build/compose/binaries/main/app/CalenCue.app --args --test-reminder   # packaged macOS app
+```
+
 The reminder logic is covered by tests. Delivery has been tried by the author
 on no device yet: the Android, iOS and desktop notifiers are compiled and the
 iOS app starts with them in the simulator, nothing more.
