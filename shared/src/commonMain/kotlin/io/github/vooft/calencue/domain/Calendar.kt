@@ -7,6 +7,7 @@ enum class CalendarGroup { MINE, OTHER }
  *
  * @property color ARGB colour, e.g. `0xFF1A73E8`.
  * @property visibleByDefault Google's own "selected" flag, used until the user overrides it.
+ * @property isFreeBusyOnly The account may only see when this calendar is busy, not event details.
  */
 data class CalendarInfo(
     val id: String,
@@ -15,4 +16,5 @@ data class CalendarInfo(
     val group: CalendarGroup,
     val isPrimary: Boolean,
     val visibleByDefault: Boolean,
+    val isFreeBusyOnly: Boolean = false,
 )
