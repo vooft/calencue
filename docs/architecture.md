@@ -284,8 +284,10 @@ Known gaps, accepted for v1:
 - The file carries Drive `appProperties` `calencue=notes` and `schema=1`. These
   are private to the OAuth project and survive renaming or moving the file, so
   the app locates its sheet by querying for them rather than by name or folder.
-- The app looks the sheet up through Drive once per account activation and
-  keeps the id in memory. Trashed files are ignored.
+- The app looks the sheet up through Drive once and keeps the id in memory.
+  Before every load and every save it asks Drive whether that file still
+  exists and is not in the trash; if not, the id is forgotten and the lookup
+  runs again. Trashed files are ignored.
 - If more than one matching file exists (two devices created one at the same
   moment), the oldest is used.
 
@@ -401,9 +403,10 @@ An open note editor is never overwritten by a refresh.
 | One calendar fails to load | The rest are shown; a banner names the calendar that failed |
 | 401 after a token refresh | Account moves to "needs sign-in" |
 | Missing scope | Sign-in is rejected with an explanation |
-| 429 or 5xx from Google | Up to three retries with exponential backoff and jitter, then an error with Retry |
+| 429 or 5xx from Google | Up to three retries with exponential backoff and jitter, then an error with Retry. A 5xx is retried only for requests that are safe to repeat (GET and PUT), so that a create or append is never applied twice |
 | Notes sheet header unrecognised | Notes disabled for the account, events still shown, link to the sheet |
-| Notes sheet deleted while the app is open | Next read finds no sheet; next save creates a new one and tells the user |
+| Notes sheet deleted or moved to the trash while the app is open | Next read finds no sheet; next save creates a new one and tells the user. If another notes sheet exists, it is used instead and nothing is created |
+| First save fails after the file is created but before it is initialised | The file is kept; the retry initialises it and saves into it |
 | Save fails | The editor stays open with the text intact, shows the error and offers Retry; nothing is queued |
 | App closed with unsaved text | The text is lost; closing the editor with unsaved changes asks for confirmation |
 

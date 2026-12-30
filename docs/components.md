@@ -355,9 +355,10 @@ granted-scope check.
 
 - JSON content negotiation with lenient decoding.
 - Request timeout 30 seconds, connect timeout 10 seconds.
-- `HttpRequestRetry`: up to three retries on 429, 500, 502, 503, 504 and on
-  I/O errors for idempotent requests, exponential backoff starting at 500 ms
-  with jitter.
+- `HttpRequestRetry`: up to three retries with exponential backoff starting
+  at 500 ms with jitter. A 429 is retried for every request. 500, 502, 503
+  and 504 are retried for GET and PUT only, because a server error can arrive
+  after Google has applied a POST. I/O errors are retried for GET only.
 - Every call takes an account id. The wrapper asks `AccountManager.tokenFor`
   for a token and sets the `Authorization: Bearer` header.
 - On 401 it retries once with `forceRefresh = true`; a second 401 marks the
@@ -424,6 +425,7 @@ GET https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events
 interface DriveApi {
     suspend fun findNotesFiles(accountId: String): List<DriveFileDto>   // id, name, createdTime
     suspend fun createNotesFile(accountId: String): DriveFileDto
+    suspend fun isAvailable(accountId: String, fileId: String): Boolean  // exists and is not in the trash
 }
 ```
 
@@ -549,7 +551,7 @@ class NotesStore(
     suspend fun load(accountId: String)
     suspend fun save(accountId: String, event: CalendarEvent, text: String)
     fun sheetUrl(accountId: String): String?
-    fun forget(accountId: String)                  // on account switch or sign-out
+    fun forget(accountId: String)                  // on sign-out
 }
 ```
 
@@ -572,6 +574,11 @@ class NotesStore(
 `DriveApi.findNotesFiles` and caches the first (oldest) result. No result means
 "no sheet yet".
 
+Every load and every save first calls `DriveApi.isAvailable` for a cached id.
+If the file is gone or in the trash, the id is dropped and the account is
+remembered as having lost its sheet until a save has put a note into a newly
+created one; that save reports `createdNewSheet`.
+
 ### 8.3 Loading
 
 1. Locate. If there is no sheet, the state is `Loaded` with an empty map.
@@ -590,9 +597,14 @@ class NotesStore(
 `save` trims nothing and treats blank text as "clear".
 
 1. Reject text longer than the maximum (the editor prevents this earlier).
-2. Locate the sheet. If none exists and the text is blank, return. If none
-   exists, create and initialise one.
-3. Read `Notes!E2:E` and find the last index holding `event.id`.
+2. Locate the sheet. If the cached one has just been found missing, load
+   again first, so the published map matches whatever sheet exists now. If
+   none exists and the text is blank, return. If none exists, create one,
+   cache its id and initialise it.
+3. Read `Notes!E2:E` and find the last index holding `event.id`. If the file
+   has no `Notes` tab and its first tab is untouched, an earlier save failed
+   before initialising it: initialise it now. A first tab with content makes
+   notes unavailable instead.
 4. Build the row: event start, title, text, `clock.now()` in UTC, event id,
    calendar id.
 5. If a row was found, `writeRow` to `Notes!A{n}:F{n}`. If none was found and
@@ -600,8 +612,9 @@ class NotesStore(
    blank, do nothing.
 6. Update the published map.
 
-A 404 from the Sheets API during save clears the cached id and repeats the
-procedure once from step 2, which creates a fresh sheet.
+A 404 from the Sheets API during save clears the cached id, loads again and
+repeats the procedure once from step 2, which uses another existing sheet or
+creates a fresh one.
 
 ### 8.5 Initialisation
 

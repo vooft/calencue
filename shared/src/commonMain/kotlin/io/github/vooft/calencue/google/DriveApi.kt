@@ -18,6 +18,9 @@ interface DriveApi {
 
     /** Creates an empty notes spreadsheet in the root of My Drive, marked so that [findNotesFiles] finds it. */
     suspend fun createNotesFile(accountId: String): DriveFileDto
+
+    /** Whether the file [fileId] still exists and is not in the trash. */
+    suspend fun isAvailable(accountId: String, fileId: String): Boolean
 }
 
 class KtorDriveApi(private val http: GoogleHttp) : DriveApi {
@@ -39,6 +42,19 @@ class KtorDriveApi(private val http: GoogleHttp) : DriveApi {
             contentType(ContentType.Application.Json)
             setBody(CreateFile(NOTES_FILE_NAME, SPREADSHEET_MIME_TYPE, mapOf(MARKER_KEY to MARKER_VALUE, SCHEMA_KEY to SCHEMA_VERSION)))
         }
+
+    override suspend fun isAvailable(accountId: String, fileId: String): Boolean = try {
+        !http.requestJson<FileStatus>(accountId) {
+            method = HttpMethod.Get
+            url("$FILES_URL/${encodePathSegment(fileId)}")
+            parameter("fields", "trashed")
+        }.trashed
+    } catch (_: GoogleApiException.NotFound) {
+        false
+    }
+
+    @Serializable
+    private data class FileStatus(val trashed: Boolean = false)
 
     @Serializable
     private data class FileList(val files: List<DriveFileDto> = emptyList())

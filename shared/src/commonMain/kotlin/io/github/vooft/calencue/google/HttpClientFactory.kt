@@ -17,7 +17,11 @@ val AppJson: Json = Json {
     isLenient = true
 }
 
-private val RETRIED_STATUSES = setOf(429, 500, 502, 503, 504)
+private const val TOO_MANY_REQUESTS = 429
+private val SERVER_ERRORS = setOf(500, 502, 503, 504)
+
+/** Methods whose requests can be sent twice without a second effect. */
+private val REPEATABLE_METHODS = setOf(HttpMethod.Get, HttpMethod.Put)
 private const val MAX_RETRIES = 3
 
 /**
@@ -35,7 +39,12 @@ fun createHttpClient(engine: HttpClientEngine, json: Json = AppJson, retryBaseDe
         }
         install(HttpRequestRetry) {
             maxRetries = MAX_RETRIES
-            retryIf { _, response -> response.status.value in RETRIED_STATUSES }
+            // A 429 means the request was rejected, so any request is retried. A server error can arrive after
+            // Google has applied the request; repeating a POST then could, for example, create a second notes file.
+            retryIf { request, response ->
+                val status = response.status.value
+                status == TOO_MANY_REQUESTS || (status in SERVER_ERRORS && request.method in REPEATABLE_METHODS)
+            }
             // Only requests that are safe to repeat are retried after a transport failure.
             retryOnExceptionIf { request, cause -> request.method == HttpMethod.Get && cause !is CancellationException }
             if (retryBaseDelayMs <= 0) {
