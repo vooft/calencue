@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		D5B8FDE881384DB47AF9C4DC /* calencue.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = calencue.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D5B8FDE881384DB47AF9C4DC /* CalenCue.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CalenCue.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -67,7 +67,7 @@
 		9F5562F71A465B6FF0BC8989 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				D5B8FDE881384DB47AF9C4DC /* calencue.app */,
+				D5B8FDE881384DB47AF9C4DC /* CalenCue.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -95,7 +95,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = D5B8FDE881384DB47AF9C4DC /* calencue.app */;
+			productReference = D5B8FDE881384DB47AF9C4DC /* CalenCue.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
