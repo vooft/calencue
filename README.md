@@ -38,10 +38,10 @@ See [PRIVACY.md](PRIVACY.md) for exactly what is accessed and stored, and
 
 CalenCue is a personal project that has not been released. Everything is
 covered by automated tests that run against in-memory stand-ins for Google's
-services. Signing in to a real Google account needs the OAuth setup below,
-and the sign-in adapters for the four platforms have not yet been exercised
-against Google by the author on every platform; treat them as untested until
-you have tried them.
+services. Signing in to a real Google account needs the OAuth setup below.
+The author has used the app with a real account on desktop and on the iOS
+simulator; the web and Android sign-in have not been tried against Google
+yet, so treat them as untested.
 
 ## Setup
 
@@ -108,6 +108,7 @@ hour; after that the app asks you to sign in again with one click.
 | `shared/` | All application code: domain, Google API clients, notes storage, state, UI |
 | `androidApp/`, `desktopApp/`, `webApp/`, `iosApp/` | Thin entry points |
 | `docs/` | Architecture, component specifications and the implementation plan |
+| `scripts/generate-icons.py` | Regenerates the app icon for every platform; the SVG sources are in `docs/icon/` |
 
 ## Limitations
 
