@@ -120,10 +120,11 @@ starting with `[calencue]` and containing `Reminders:` name every reminder that
 was added, changed or removed, and the reason an event with a note got none.
 Events appear there as a short tag and their times, never by title.
 
-The reminder logic is covered by tests. The author has seen the test reminder
-arrive on iOS and on macOS started from Gradle. Not yet seen: a reminder for a
-real event on any platform, background refresh on iOS, anything on Android,
-Windows or Linux, and the packaged macOS app's own name and icon.
+The reminder logic is covered by tests. The author has seen a reminder for a
+real event arrive on iOS, and the test reminder on iOS and on macOS started
+from Gradle. Not yet seen: a reminder for a real event on any other platform,
+background refresh on iOS, anything on Android, Windows or Linux, and the
+packaged macOS app's own name and icon.
 
 ## Tests
 
