@@ -419,7 +419,10 @@ wake-up. A saved or cleared note and a changed lead time update it from the
 events already in memory, without asking Google Calendar again, unless the
 note is for an event that is not in memory yet: that event was created since
 the last look, and the events are fetched again at once. If Google cannot be
-reached, what was scheduled before stays in place.
+reached, what was scheduled before stays in place. That also holds right after
+a start, when the system may hold reminders from an earlier run: nothing is
+replaced until the events of every account that is signed in and usable have
+been looked up once.
 
 An account without any note costs one read of its notes sheet and no Calendar
 request.

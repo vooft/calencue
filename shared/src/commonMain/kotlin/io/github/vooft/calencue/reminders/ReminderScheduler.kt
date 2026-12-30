@@ -1,6 +1,7 @@
 package io.github.vooft.calencue.reminders
 
 import io.github.vooft.calencue.auth.AccountManager
+import io.github.vooft.calencue.auth.AccountStatus
 import io.github.vooft.calencue.calendar.CalendarRepository
 import io.github.vooft.calencue.domain.CalendarEvent
 import io.github.vooft.calencue.domain.EventTime
@@ -243,6 +244,14 @@ class ReminderScheduler(
         val format = settings.timeFormat.value
         val now = clock.now()
         val known = accounts.state.value.accounts.map { it.id }
+        // The system may still hold reminders from an earlier run of the app. Until the events of every usable
+        // account have been looked up once, a plan would be missing theirs and replacing would throw them away.
+        val state = accounts.state.value
+        val unseen = known.count { it !in upcoming && state.statusOf(it) == AccountStatus.READY }
+        if (unseen > 0) {
+            logger.info("Reminders: not planning yet, the events of $unseen accounts have not been looked up; what is scheduled stays")
+            return
+        }
         val noted = known.associateWith { notedIds(notes.state(it).value) }
         val reminders = known
             .flatMap { accountId ->
