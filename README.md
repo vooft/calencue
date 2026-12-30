@@ -83,6 +83,9 @@ the keys that are missing.
 | Android | `./gradlew :androidApp:assembleDebug`, or run from the IDE |
 | iOS | open `iosApp` in Xcode and run on a simulator |
 
+IntelliJ IDEA and Android Studio pick up ready-made run configurations from
+the `.run` folder: Desktop, Desktop (packaged), Desktop (test reminder) and Web.
+
 To run on a real iPhone, copy `iosApp/Configuration/Local.xcconfig.example` to
 `Local.xcconfig` in the same folder and set `TEAM_ID` to your Apple team id.
 The file is ignored by git. The team id is appended to the bundle id.
