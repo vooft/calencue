@@ -38,22 +38,24 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
     override suspend fun replaceAll(reminders: List<Reminder>) {
         // Only what is no longer wanted is removed; a request with a known identifier replaces the pending one.
         val wanted = reminders.map { it.eventId }.toSet()
-        val obsolete = pendingIdentifiers().filterNot { it in wanted }
+        val obsolete = pendingIdentifiers().filterNot { it in wanted || it == Reminder.TEST_ID }
         if (obsolete.isNotEmpty()) center.removePendingNotificationRequestsWithIdentifiers(obsolete)
+        reminders.forEach(::add)
+    }
 
-        val now = clock.now()
-        reminders.forEach { reminder ->
-            val content = UNMutableNotificationContent().apply {
-                setTitle(reminder.title)
-                setBody(reminder.text)
-                setSound(UNNotificationSound.defaultSound)
-            }
-            val seconds = ((reminder.fireAt - now).inWholeMilliseconds / MILLIS_PER_SECOND).coerceAtLeast(MIN_INTERVAL_SECONDS)
-            val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds, repeats = false)
-            val request = UNNotificationRequest.requestWithIdentifier(reminder.eventId, content, trigger)
-            center.addNotificationRequest(request) { error ->
-                if (error != null) logger.warn("iOS did not accept a reminder (code ${error.code})")
-            }
+    override suspend fun showTest(reminder: Reminder) = add(reminder)
+
+    private fun add(reminder: Reminder) {
+        val content = UNMutableNotificationContent().apply {
+            setTitle(reminder.title)
+            setBody(reminder.text)
+            setSound(UNNotificationSound.defaultSound)
+        }
+        val seconds = ((reminder.fireAt - clock.now()).inWholeMilliseconds / MILLIS_PER_SECOND).coerceAtLeast(MIN_INTERVAL_SECONDS)
+        val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds, repeats = false)
+        val request = UNNotificationRequest.requestWithIdentifier(reminder.eventId, content, trigger)
+        center.addNotificationRequest(request) { error ->
+            if (error != null) logger.warn("iOS did not accept a reminder (code ${error.code})")
         }
     }
 
