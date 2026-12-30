@@ -223,5 +223,23 @@ class MainScreenScreenshotTest : FunSpec({
                 }
             }
         }.length() shouldBeGreaterThan 5_000
+        renderScreenshot("settings-reminders-custom", 420, 980) {
+            CalenCueTheme(darkTheme = false) {
+                Surface(Modifier.fillMaxSize()) {
+                    Box(Modifier.padding(24.dp).width(360.dp)) {
+                        SettingsContent(
+                            weekStartLabels = listOf("Monday", "Sunday", "Saturday"),
+                            weekStartIndex = 0,
+                            onWeekStart = {},
+                            timeFormat = TimeFormat.H24,
+                            onTimeFormat = {},
+                            theme = ThemeMode.SYSTEM,
+                            onTheme = {},
+                            reminders = ReminderSettingsUi(enabled = true, leadMinutes = 45),
+                        )
+                    }
+                }
+            }
+        }.length() shouldBeGreaterThan 5_000
     }
 })

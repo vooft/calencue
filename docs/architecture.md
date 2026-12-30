@@ -406,7 +406,8 @@ app keeps the platform's pending notifications equal to this plan:
 - every timed event in the next seven days that has a note,
 - in every signed-in account, not only the active one,
 - only from calendars that are shown in the week view,
-- at the chosen lead time (5, 10, 15, 30 or 60 minutes) before the start,
+- at the chosen lead time before the start: 1, 5, 10, 30 or 60 minutes, or a
+  custom number of minutes up to one day,
 - at most 48, earliest first.
 
 All-day events get no reminder. A reminder whose time has already passed is

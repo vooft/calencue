@@ -713,7 +713,7 @@ Behaviour:
 | `timeFormat` | `H24` or `H12` | `H24` |
 | `theme` | `SYSTEM`, `LIGHT` or `DARK` | `SYSTEM` |
 | `remindersEnabled` | boolean | `false` |
-| `reminderLeadMinutes` | 5, 10, 15, 30 or 60 | 10 |
+| `reminderLeadMinutes` | whole minutes from 1 to 1440 | 10 |
 
 Tokens are stored through `TokenStore` in a separate `Settings` instance so
 that the secure backend is used only for secrets.
@@ -912,7 +912,8 @@ Note editor:
 - Time format: 24-hour or 12-hour.
 - Theme: system, light or dark.
 - Reminders, hidden on the web: a switch "Notify me before events that have a
-  note"; while it is on, the lead time (5, 10, 15, 30 minutes or 1 hour); a
+  note"; while it is on, the lead time (1, 5, 10 or 30 minutes, 1 hour, or "Custom"
+  with a field for any whole number of minutes from 1 to 1440); a
   line saying that a reminder never shows the note's text; the platform's
   limitation if it has one; and an error line if the system refuses
   notifications.

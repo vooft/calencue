@@ -41,7 +41,7 @@ class AppSettings(private val settings: Settings, private val json: Json) {
     }
 
     fun setReminderLeadMinutes(minutes: Int) {
-        require(minutes in REMINDER_LEAD_OPTIONS) { "Unsupported reminder lead time: $minutes" }
+        require(minutes in REMINDER_LEAD_RANGE) { "Unsupported reminder lead time: $minutes" }
         settings.putInt(KEY_REMINDER_LEAD, minutes)
         _reminderLeadMinutes.value = minutes
     }
@@ -93,7 +93,7 @@ class AppSettings(private val settings: Settings, private val json: Json) {
             ?: DayOfWeek.MONDAY
 
     private fun readReminderLead(): Int =
-        settings.getIntOrNull(KEY_REMINDER_LEAD)?.takeIf { it in REMINDER_LEAD_OPTIONS } ?: DEFAULT_REMINDER_LEAD
+        settings.getIntOrNull(KEY_REMINDER_LEAD)?.takeIf { it in REMINDER_LEAD_RANGE } ?: DEFAULT_REMINDER_LEAD
 
     private inline fun <reified T : Enum<T>> readEnum(key: String, default: T): T =
         settings.getStringOrNull(key)?.let { name -> enumValues<T>().firstOrNull { it.name == name } } ?: default
@@ -101,8 +101,11 @@ class AppSettings(private val settings: Settings, private val json: Json) {
     companion object {
         val WEEK_START_OPTIONS: List<DayOfWeek> = listOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY, DayOfWeek.SATURDAY)
 
-        /** Minutes before the start of an event. */
-        val REMINDER_LEAD_OPTIONS: List<Int> = listOf(5, 10, 15, 30, 60)
+        /** The lead times offered by name, in minutes before the start of an event. */
+        val REMINDER_LEAD_PRESETS: List<Int> = listOf(1, 5, 10, 30, 60)
+
+        /** What a custom lead time may be: from one minute to one day. */
+        val REMINDER_LEAD_RANGE: IntRange = 1..24 * 60
         const val DEFAULT_REMINDER_LEAD = 10
 
         private const val KEY_REMINDERS_ENABLED = "remindersEnabled"
