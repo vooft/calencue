@@ -185,6 +185,15 @@ class ReminderScheduler(
     }
 
     private suspend fun refresh(reason: String) {
+        try {
+            lookUpAndPlan(reason)
+        } finally {
+            // Also after a failure or when the time ran out: without a new request the system never wakes the app again.
+            if (settings.remindersEnabled.value) notifier.setBackgroundRefresh(true)
+        }
+    }
+
+    private suspend fun lookUpAndPlan(reason: String) {
         logger.info("Reminders: looking up the events of the next ${HORIZON.inWholeDays} days, $reason")
         val ids = accounts.state.value.accounts.map { it.id }
         (upcoming.keys - ids.toSet()).forEach(upcoming::remove)
@@ -198,7 +207,6 @@ class ReminderScheduler(
             }
         }
         apply()
-        notifier.setBackgroundRefresh(true)
     }
 
     private suspend fun loadUpcoming(accountId: String, now: Instant): List<CalendarEvent> = coroutineScope {

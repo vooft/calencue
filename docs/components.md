@@ -721,7 +721,7 @@ that the secure backend is used only for secrets.
 | Platform | Preferences backend | Token backend |
 |---|---|---|
 | Android | `SharedPreferencesSettings` | none |
-| iOS | `NSUserDefaultsSettings` | `KeychainSettings` |
+| iOS | `NSUserDefaultsSettings` | `KeychainSettings` from `iosTokenSettings()`: accessible after the first unlock, this device only. Items written by earlier builds, readable only while unlocked, are moved over at start |
 | Desktop | `PreferencesSettings` | `PreferencesSettings` (separate node) |
 | Web | `StorageSettings` (`localStorage`) | `StorageSettings` (separate key prefix) |
 
