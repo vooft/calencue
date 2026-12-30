@@ -78,6 +78,7 @@ the keys that are missing.
 |---|---|
 | Desktop | `./gradlew :desktopApp:run` |
 | Desktop, hot reload | `./gradlew :desktopApp:hotRun --auto` |
+| Desktop, packaged app | `./gradlew :desktopApp:runDistributable` (on macOS, the only way to see reminders under the app's own name and icon) |
 | Web, Wasm | `./gradlew :webApp:wasmJsBrowserDevelopmentRun` |
 | Web, JS | `./gradlew :webApp:jsBrowserDevelopmentRun` |
 | Android | `./gradlew :androidApp:assembleDebug`, or run from the IDE |
