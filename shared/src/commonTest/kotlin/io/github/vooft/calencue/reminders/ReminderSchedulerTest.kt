@@ -338,6 +338,38 @@ class ReminderSchedulerTest : FunSpec({
         }
     }
 
+    test("a start without a successful lookup leaves alone what the system still holds") {
+        val first = StateFixture()
+        try {
+            first.signIn()
+            first.settings.setRemindersEnabled(true)
+        } finally {
+            first.close()
+        }
+        val held = Reminder("review", "Design review", "Starts at 14:00 · You have a note", Instant.parse("2026-12-29T13:50:00Z"), Instant.parse("2026-12-29T14:00:00Z"))
+        val restarted = StateFixture(storage = first.storage)
+        try {
+            restarted.calendar(TestAccount, "main", true, event("review", "2026-12-29T14:00:00Z", title = "Design review"))
+            restarted.notesFor(TestAccount, "review")
+            restarted.notifier.reminders = listOf(held)
+            restarted.calendarApi.calendarListFailure = GoogleApiException.Offline(null)
+            restarted.run()
+
+            restarted.notifier.replaceCalls shouldBe 0
+            restarted.notifier.reminders shouldBe listOf(held)
+            restarted.notifier.backgroundRefreshOn shouldBe true
+            restarted.log.messages shouldContain
+                "Reminders: not planning yet, the events of 1 accounts have not been looked up; what is scheduled stays"
+
+            restarted.calendarApi.calendarListFailure = null
+            restarted.advance(ReminderScheduler.REFRESH_INTERVAL)
+            restarted.notifier.reminders shouldBe listOf(held)
+            restarted.notifier.replaceCalls shouldBe 1
+        } finally {
+            restarted.close()
+        }
+    }
+
     test("a test reminder is due ten seconds later and leaves the real reminders alone") {
         stateFixture {
             calendar(TestAccount, "main", true, event("review", "2026-12-29T14:00:00Z"))
