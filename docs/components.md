@@ -272,7 +272,9 @@ Sequence for `signIn`:
    `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`,
    `redirect_uri`, `response_type=code`, the space-separated scopes,
    `code_challenge`, `code_challenge_method=S256`, `state`,
-   `access_type=offline`, and either `prompt=select_account` or `login_hint`.
+   `access_type=offline`, and `prompt=consent select_account` for a new account
+   or `prompt=consent` with `login_hint` to re-authorise. Consent is always
+   requested because Google returns a refresh token only when it is shown.
 3. `AuthBrowser.authorise` returns the redirect URL. Reject it if `state`
    differs or an `error` parameter is present.
 4. POST the code to `https://oauth2.googleapis.com/token` with
