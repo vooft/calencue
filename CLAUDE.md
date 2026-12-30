@@ -25,6 +25,7 @@ When a change alters behaviour described there, or in `README.md` or `PRIVACY.md
 ./gradlew :desktopApp:run            # desktop
 ./gradlew :desktopApp:hotRun --auto  # desktop with hot reload
 ./gradlew :desktopApp:runDistributable   # desktop as a packaged app; on macOS reminders carry the app's name only this way
+./gradlew :desktopApp:run --args="--test-reminder"   # desktop, plus one made-up reminder after five seconds
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun   # web (http://localhost:8080)
 ./gradlew :androidApp:assembleDebug  # Android
 ```

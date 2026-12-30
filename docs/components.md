@@ -1085,3 +1085,12 @@ notifications are up to date, and does nothing while reminders are off.
 | Desktop | `DesktopReminderNotifier`: a coroutine that polls the wall clock, so that a reminder due during sleep is shown on wake-up unless the event has started. In the packaged macOS app and on Windows the desktop shell adds a Compose `Tray` icon and reminders go through its `TrayState`, so the system shows them under the app's name and icon. Otherwise they are shown with `osascript` on macOS (under the name "Script Editor"; this is the case for `./gradlew :desktopApp:run`), `notify-send` on Linux and a temporary tray icon on Windows; titles are passed as arguments, never as script text |
 | Web | `NoReminderNotifier` |
 
+The scheduler logs how many reminders it planned and, per account, the number
+of notes and upcoming events and how many minutes ahead the events with a note
+start. It never logs titles or note text.
+
+Started with `--test-reminder`, the desktop app sends one made-up reminder five
+seconds later through `sendTestReminder`, which uses a notifier of its own so
+that real reminders are left alone. `DesktopReminderEndToEndTest` runs the
+scheduler and the desktop timer together over simulated events.
+
