@@ -25,6 +25,27 @@ class AppSettings(private val settings: Settings, private val json: Json) {
     private val _theme = MutableStateFlow(readEnum(KEY_THEME, ThemeMode.SYSTEM))
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
+    private val _remindersEnabled = MutableStateFlow(settings.getBoolean(KEY_REMINDERS_ENABLED, false))
+
+    /** Whether to notify before events that have a note. Off until the user turns it on. */
+    val remindersEnabled: StateFlow<Boolean> = _remindersEnabled.asStateFlow()
+
+    private val _reminderLeadMinutes = MutableStateFlow(readReminderLead())
+
+    /** How long before an event's start its reminder is shown. */
+    val reminderLeadMinutes: StateFlow<Int> = _reminderLeadMinutes.asStateFlow()
+
+    fun setRemindersEnabled(enabled: Boolean) {
+        settings.putBoolean(KEY_REMINDERS_ENABLED, enabled)
+        _remindersEnabled.value = enabled
+    }
+
+    fun setReminderLeadMinutes(minutes: Int) {
+        require(minutes in REMINDER_LEAD_OPTIONS) { "Unsupported reminder lead time: $minutes" }
+        settings.putInt(KEY_REMINDER_LEAD, minutes)
+        _reminderLeadMinutes.value = minutes
+    }
+
     fun setWeekStart(day: DayOfWeek) {
         require(day in WEEK_START_OPTIONS) { "Unsupported week start: $day" }
         settings.putString(KEY_WEEK_START, day.name)
@@ -71,12 +92,21 @@ class AppSettings(private val settings: Settings, private val json: Json) {
             ?.let { name -> WEEK_START_OPTIONS.firstOrNull { it.name == name } }
             ?: DayOfWeek.MONDAY
 
+    private fun readReminderLead(): Int =
+        settings.getIntOrNull(KEY_REMINDER_LEAD)?.takeIf { it in REMINDER_LEAD_OPTIONS } ?: DEFAULT_REMINDER_LEAD
+
     private inline fun <reified T : Enum<T>> readEnum(key: String, default: T): T =
         settings.getStringOrNull(key)?.let { name -> enumValues<T>().firstOrNull { it.name == name } } ?: default
 
     companion object {
         val WEEK_START_OPTIONS: List<DayOfWeek> = listOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY, DayOfWeek.SATURDAY)
 
+        /** Minutes before the start of an event. */
+        val REMINDER_LEAD_OPTIONS: List<Int> = listOf(5, 10, 15, 30, 60)
+        const val DEFAULT_REMINDER_LEAD = 10
+
+        private const val KEY_REMINDERS_ENABLED = "remindersEnabled"
+        private const val KEY_REMINDER_LEAD = "reminderLeadMinutes"
         private const val KEY_WEEK_START = "weekStart"
         private const val KEY_TIME_FORMAT = "timeFormat"
         private const val KEY_THEME = "theme"

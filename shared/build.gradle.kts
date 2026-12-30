@@ -110,6 +110,8 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.ktor.clientOkhttp)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.core.ktx)
+            implementation(libs.androidx.work.runtime)
             implementation(libs.playServices.auth)
         }
         commonMain.dependencies {

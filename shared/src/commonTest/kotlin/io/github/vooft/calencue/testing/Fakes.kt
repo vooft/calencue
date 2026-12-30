@@ -59,6 +59,7 @@ class FakeCalendarApi : CalendarApi {
     val failingCalendars = mutableMapOf<String, Exception>()
     var calendarListFailure: Exception? = null
     val eventRequests = mutableListOf<String>()
+    val eventRanges = mutableListOf<Pair<Instant, Instant>>()
     var calendarListRequests = 0
 
     /** Runs before each events request, e.g. to suspend the caller. */
@@ -72,6 +73,7 @@ class FakeCalendarApi : CalendarApi {
 
     override suspend fun listEvents(accountId: String, calendarId: String, from: Instant, to: Instant): List<EventDto> {
         eventRequests += calendarId
+        eventRanges += from to to
         beforeEvents(calendarId)
         failingCalendars[calendarId]?.let { throw it }
         return events[calendarId].orEmpty()

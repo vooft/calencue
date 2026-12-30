@@ -9,6 +9,8 @@ import io.github.vooft.calencue.domain.Account
 import io.github.vooft.calencue.google.AppJson
 import io.github.vooft.calencue.notes.NotesStore
 import io.github.vooft.calencue.refresh.RefreshCoordinator
+import io.github.vooft.calencue.reminders.FakeReminderNotifier
+import io.github.vooft.calencue.reminders.ReminderScheduler
 import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.testing.FakeCalendarApi
 import io.github.vooft.calencue.testing.FakeDriveApi
@@ -30,6 +32,8 @@ class StateFixture(
     now: Instant = Instant.parse("2026-12-29T10:20:00Z"),
     val scheduler: TestCoroutineScheduler = TestCoroutineScheduler(),
     dispatcher: CoroutineDispatcher = StandardTestDispatcher(scheduler),
+    val storage: MapSettings = MapSettings(),
+    val notifier: FakeReminderNotifier = FakeReminderNotifier(),
 ) {
     val zone = TimeZone.UTC
     val scope = CoroutineScope(dispatcher)
@@ -38,10 +42,11 @@ class StateFixture(
     val sheets = FakeSheetsApi()
     val drive = FakeDriveApi(sheets)
     val authenticator = FakeAuthenticator()
-    val settings = AppSettings(MapSettings(), AppJson)
+    val settings = AppSettings(storage, AppJson)
     val accounts = AccountManager(authenticator, settings)
     val notes = NotesStore(drive, sheets, clock, zone)
     val coordinator = RefreshCoordinator(accounts, CalendarRepository(calendarApi), notes, settings, clock, zone, scope, NoLogger)
+    val reminders = ReminderScheduler(accounts, CalendarRepository(calendarApi), notes, settings, notifier, clock, zone, scope, NoLogger)
     val weekViewModel = WeekViewModel(coordinator, settings, accounts, notes, clock, zone, scope)
     val panel = EventPanelViewModel(notes, accounts, clock, scope, NoLogger)
     val accountsViewModel = AccountsViewModel(accounts, scope)

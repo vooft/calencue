@@ -18,6 +18,23 @@ class AppSettingsTest : FunSpec({
         settings.accounts shouldBe emptyList()
         settings.activeAccountId shouldBe null
         settings.calendarVisibility("a") shouldBe emptyMap()
+        settings.remindersEnabled.value shouldBe false
+        settings.reminderLeadMinutes.value shouldBe 10
+    }
+
+    test("reminder settings are kept, and an unsupported lead time is rejected") {
+        val storage = MapSettings()
+        AppSettings(storage, AppJson).apply {
+            setRemindersEnabled(true)
+            setReminderLeadMinutes(30)
+            shouldThrow<IllegalArgumentException> { setReminderLeadMinutes(7) }
+        }
+        val reloaded = AppSettings(storage, AppJson)
+        reloaded.remindersEnabled.value shouldBe true
+        reloaded.reminderLeadMinutes.value shouldBe 30
+
+        storage.putInt("reminderLeadMinutes", 7)
+        AppSettings(storage, AppJson).reminderLeadMinutes.value shouldBe 10
     }
 
     test("values survive a new instance over the same storage") {

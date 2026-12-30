@@ -28,8 +28,12 @@ class CalendarRepository(private val api: CalendarApi) {
     /** Events of [calendar] in [week] as seen in [zone]. Cancelled and declined events are left out. */
     suspend fun events(accountId: String, calendar: CalendarInfo, week: Week, zone: TimeZone): List<CalendarEvent> {
         val (from, to) = week.instantRange(zone)
-        return api.listEvents(accountId, calendar.id, from, to).mapNotNull { toEvent(it, calendar) }
+        return events(accountId, calendar, from, to)
     }
+
+    /** Events of [calendar] overlapping [from]..[to]. Cancelled and declined events are left out. */
+    suspend fun events(accountId: String, calendar: CalendarInfo, from: Instant, to: Instant): List<CalendarEvent> =
+        api.listEvents(accountId, calendar.id, from, to).mapNotNull { toEvent(it, calendar) }
 
     private fun toCalendar(entry: CalendarListEntryDto): CalendarInfo = CalendarInfo(
         id = entry.id,

@@ -10,6 +10,8 @@ import io.github.vooft.calencue.auth.PkceAuthenticator
 import io.github.vooft.calencue.auth.TokenStore
 import io.github.vooft.calencue.config.BuildConfig
 import io.github.vooft.calencue.config.RequiredConfig
+import io.github.vooft.calencue.reminders.DesktopReminderNotifier
+import io.github.vooft.calencue.reminders.ReminderNotifier
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.java.Java
 import java.util.prefs.Preferences
@@ -33,6 +35,7 @@ actual val platformModule: Module = module {
     single<Settings>(TokenSettings) {
         JavaPreferencesSettings(Preferences.userRoot().node("$PREFERENCES_NODE/tokens"))
     }
+    single<ReminderNotifier> { DesktopReminderNotifier(get(), get()) }
     single<GoogleAuthenticator> {
         PkceAuthenticator(
             oauthClient = OAuthClient(BuildConfig.DESKTOP_CLIENT_ID, BuildConfig.DESKTOP_CLIENT_SECRET),

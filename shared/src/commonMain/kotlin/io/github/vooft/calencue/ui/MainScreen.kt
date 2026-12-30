@@ -59,6 +59,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.vooft.calencue.refresh.LoadState
+import io.github.vooft.calencue.reminders.ReminderScheduler
 import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.state.AccountsViewModel
 import io.github.vooft.calencue.state.EventPanelViewModel
@@ -94,6 +95,7 @@ fun MainScreen(
     panelViewModel: EventPanelViewModel,
     accountsViewModel: AccountsViewModel,
     settings: AppSettings,
+    reminders: ReminderScheduler,
     notesLoadFailed: StateFlow<Boolean>,
     clock: Clock,
     zone: TimeZone,
@@ -298,7 +300,7 @@ fun MainScreen(
     BackAction(enabled = panel != null && !overlayDrawerOpen, onBack = panelViewModel::close)
     BackAction(enabled = overlayDrawerOpen) { drawerChoice = false }
 
-    if (settingsOpen) SettingsDialog(settings, onDismiss = { settingsOpen = false })
+    if (settingsOpen) SettingsDialog(settings, reminders, onDismiss = { settingsOpen = false })
 
     if (confirmDiscard) {
         AlertDialog(
