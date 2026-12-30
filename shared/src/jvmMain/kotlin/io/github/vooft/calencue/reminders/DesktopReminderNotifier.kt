@@ -9,7 +9,6 @@ import javax.imageio.ImageIO
 import kotlin.concurrent.thread
 import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +49,11 @@ class DesktopReminderNotifier(
             timer?.cancel()
             timer = if (pending.isEmpty()) null else scope.launch { run() }
         }
+    }
+
+    /** On a timer of its own, so that replacing the real reminders cannot drop it. */
+    override suspend fun showTest(reminder: Reminder) {
+        DesktopReminderNotifier(clock, logger, scope, show).replaceAll(listOf(reminder))
     }
 
     override fun setBackgroundRefresh(enabled: Boolean) = Unit
@@ -109,22 +113,11 @@ object DesktopNotifications {
 
 /**
  * Sends one made-up reminder through the real desktop path a few seconds from now, to check that the operating
- * system shows it. Uses its own notifier, so the app's real reminders are not touched and no event is needed.
+ * system shows it, without any event. The same as the "Send a test reminder" button in the settings.
  */
-suspend fun sendTestReminder(clock: Clock, logger: Logger, after: Duration = 5.seconds) {
-    val now = clock.now()
-    logger.info("Test reminder: due in ${after.inWholeSeconds} s")
-    DesktopReminderNotifier(clock, logger).replaceAll(
-        listOf(
-            Reminder(
-                eventId = "test-reminder",
-                title = "CalenCue test reminder",
-                text = "Starts in 10 minutes · You have a note",
-                fireAt = now + after,
-                eventStart = now + after + 10.minutes,
-            ),
-        ),
-    )
+suspend fun sendTestReminder(clock: Clock, logger: Logger) {
+    logger.info("Test reminder: due in ${Reminder.TEST_DELAY.inWholeSeconds} s")
+    DesktopReminderNotifier(clock, logger).showTest(Reminder.test(clock.now()))
 }
 
 private const val APP_NAME = "CalenCue"

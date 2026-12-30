@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.vooft.calencue.domain.TimeFormat
 import io.github.vooft.calencue.domain.WeekdayNames
+import io.github.vooft.calencue.reminders.Reminder
 import io.github.vooft.calencue.reminders.ReminderScheduler
 import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.settings.ThemeMode
@@ -80,6 +81,7 @@ fun SettingsDialog(settings: AppSettings, reminders: ReminderScheduler, onDismis
                     },
                     onRemindersEnabled = reminders::setEnabled,
                     onReminderLead = reminders::setLeadMinutes,
+                    onTestReminder = reminders::sendTest,
                 )
             }
         },
@@ -99,6 +101,7 @@ fun SettingsContent(
     reminders: ReminderSettingsUi? = null,
     onRemindersEnabled: (Boolean) -> Unit = {},
     onReminderLead: (Int) -> Unit = {},
+    onTestReminder: () -> Unit = {},
 ) {
     Column {
         Group("Week starts on")
@@ -132,7 +135,22 @@ fun SettingsContent(
             if (reminders.permissionDenied) {
                 Hint("Notifications are turned off for CalenCue. Allow them in the system settings, then try again.", isError = true)
             }
-            if (reminders.enabled) ReminderLeadOptions(reminders.leadMinutes, onReminderLead)
+            if (reminders.enabled) {
+                ReminderLeadOptions(reminders.leadMinutes, onReminderLead)
+                var testSent by remember { mutableStateOf(false) }
+                TextButton(
+                    onClick = {
+                        testSent = true
+                        onTestReminder()
+                    },
+                ) { Text("Send a test reminder") }
+                if (testSent) {
+                    Hint(
+                        "A test reminder appears in about ${Reminder.TEST_DELAY.inWholeSeconds} seconds. " +
+                            "If nothing shows, check the notification and Focus settings of your device.",
+                    )
+                }
+            }
             Hint("A reminder shows the event's title and time, never the text of the note.")
             reminders.limitation?.let { Hint(it) }
         }

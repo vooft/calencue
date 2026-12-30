@@ -336,6 +336,29 @@ class ReminderSchedulerTest : FunSpec({
         }
     }
 
+    test("a test reminder is due ten seconds later and leaves the real reminders alone") {
+        stateFixture {
+            calendar(TestAccount, "main", true, event("review", "2026-12-29T14:00:00Z"))
+            notesFor(TestAccount, "review")
+            signIn()
+            enable()
+
+            reminders.sendTest()
+            run()
+
+            notifier.tests shouldBe listOf(
+                Reminder(
+                    eventId = Reminder.TEST_ID,
+                    title = "CalenCue test reminder",
+                    text = "This is what a reminder looks like",
+                    fireAt = clock.instant + Reminder.TEST_DELAY,
+                    eventStart = clock.instant + Reminder.TEST_DELAY + 10.minutes,
+                ),
+            )
+            scheduled() shouldBe listOf("review")
+        }
+    }
+
     test("nothing happens where the platform has no reminders") {
         val fixture = StateFixture(notifier = FakeReminderNotifier(isSupported = false))
         try {
@@ -348,6 +371,9 @@ class ReminderSchedulerTest : FunSpec({
 
             fixture.lookups() shouldBe emptyList()
             fixture.notifier.replaceCalls shouldBe 0
+            fixture.reminders.sendTest()
+            fixture.run()
+            fixture.notifier.tests shouldBe emptyList()
         } finally {
             fixture.close()
         }
