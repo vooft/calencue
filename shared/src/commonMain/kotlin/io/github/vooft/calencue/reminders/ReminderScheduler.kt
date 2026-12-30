@@ -124,6 +124,15 @@ class ReminderScheduler(
         }
     }
 
+    /** Shows a made-up reminder shortly, so that the user can see whether notifications reach them. */
+    fun sendTest() {
+        scope.launch {
+            if (!notifier.isSupported) return@launch
+            logger.info("Reminders: sending a test reminder")
+            notifier.showTest(Reminder.test(clock.now()))
+        }
+    }
+
     fun setLeadMinutes(minutes: Int) {
         scope.launch { settings.setReminderLeadMinutes(minutes) }
     }

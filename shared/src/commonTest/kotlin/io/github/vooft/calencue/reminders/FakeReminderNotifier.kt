@@ -21,6 +21,12 @@ class FakeReminderNotifier(
         this.reminders = reminders
     }
 
+    val tests = mutableListOf<Reminder>()
+
+    override suspend fun showTest(reminder: Reminder) {
+        tests += reminder
+    }
+
     override fun setBackgroundRefresh(enabled: Boolean) {
         backgroundRefreshOn = enabled
     }

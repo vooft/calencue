@@ -14,6 +14,9 @@ interface ReminderNotifier {
     /** Makes [reminders] the complete set of pending notifications; anything scheduled earlier is dropped. */
     suspend fun replaceAll(reminders: List<Reminder>)
 
+    /** Schedules [reminder], a made-up one, next to the real reminders; a later [replaceAll] leaves it alone. */
+    suspend fun showTest(reminder: Reminder)
+
     /** Turns the periodic refresh that runs while the app is not open on or off, where the platform has one. */
     fun setBackgroundRefresh(enabled: Boolean)
 }
@@ -26,6 +29,8 @@ object NoReminderNotifier : ReminderNotifier {
     override suspend fun requestPermission(): Boolean = false
 
     override suspend fun replaceAll(reminders: List<Reminder>) = Unit
+
+    override suspend fun showTest(reminder: Reminder) = Unit
 
     override fun setBackgroundRefresh(enabled: Boolean) = Unit
 }

@@ -914,7 +914,9 @@ Note editor:
 - Reminders, hidden on the web: a switch "Notify me before events that have a
   note"; while it is on, the lead time (1, 5, 10 or 30 minutes, 1 hour, or "Custom"
   with a field for any whole number of minutes from 1 to 1440); a
-  line saying that a reminder never shows the note's text; the platform's
+  "Send a test reminder" button, which shows a made-up reminder ten seconds
+  later through the same path as real ones; a line saying that a reminder
+  never shows the note's text; the platform's
   limitation if it has one; and an error line if the system refuses
   notifications.
 - Notes: "Open notes spreadsheet" and the sentence "Your notes live in this
@@ -1068,7 +1070,7 @@ See `architecture.md`, Section 10.1, for the behaviour.
 |---|---|
 | `Reminder` | Event id, title, text, time to show it, start of the event |
 | `planReminders` | Pure function from events, the ids of events with a note, lead time, current time, zone and clock format to the reminders to schedule |
-| `ReminderNotifier` | Platform contract: `isSupported`, `limitation`, `requestPermission()`, `replaceAll(reminders)`, `setBackgroundRefresh(enabled)` |
+| `ReminderNotifier` | Platform contract: `isSupported`, `limitation`, `requestPermission()`, `replaceAll(reminders)`, `showTest(reminder)`, `setBackgroundRefresh(enabled)` |
 | `ReminderScheduler` | Loads the next seven days of every account, applies the plan through the notifier, reacts to settings, accounts and notes |
 
 `ReminderScheduler` runs on the state layer's scope. It is created when the
@@ -1090,8 +1092,9 @@ The scheduler logs how many reminders it planned and, per account, the number
 of notes and upcoming events and how many minutes ahead the events with a note
 start. It never logs titles or note text.
 
-Started with `--test-reminder`, the desktop app sends one made-up reminder five
-seconds later through `sendTestReminder`, which uses a notifier of its own so
-that real reminders are left alone. `DesktopReminderEndToEndTest` runs the
+The test reminder of the settings button is kept apart from real reminders: a
+slot of its own on Android, a reserved identifier on iOS and a timer of its
+own on desktop. Started with `--test-reminder`, the desktop app sends the same
+test reminder without a click. `DesktopReminderEndToEndTest` runs the
 scheduler and the desktop timer together over simulated events.
 

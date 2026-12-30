@@ -106,8 +106,9 @@ is no server, so reminders are local notifications:
 | Desktop | Only while the app is running. The packaged macOS app and the Windows app show a menu-bar or notification-area icon and send reminders under the app's own name; started from Gradle on macOS, reminders appear under "Script Editor" |
 | Web | Not available |
 
-To check that your desktop shows reminders, without waiting for an event, start
-the app with `--test-reminder`; one made-up reminder appears five seconds later:
+To check that your device shows reminders, without waiting for an event, press
+"Send a test reminder" in the settings; a made-up reminder appears ten seconds
+later. The desktop app can also be started with `--test-reminder`:
 
 ```shell
 ./gradlew :desktopApp:run --args="--test-reminder"

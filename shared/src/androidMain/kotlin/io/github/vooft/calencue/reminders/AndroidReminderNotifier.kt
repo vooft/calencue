@@ -60,6 +60,11 @@ class AndroidReminderNotifier(
         }
     }
 
+    override suspend fun showTest(reminder: Reminder) {
+        ensureChannel(context)
+        schedule(TEST_SLOT, reminder)
+    }
+
     override fun setBackgroundRefresh(enabled: Boolean) {
         val workManager = WorkManager.getInstance(context)
         if (!enabled) {
@@ -110,6 +115,9 @@ class AndroidReminderNotifier(
         /** The shortest interval WorkManager allows. */
         private const val REFRESH_MINUTES = 15L
         private val FIRING_GRACE = 1.minutes
+
+        /** The slot after the last one used for real reminders. */
+        private const val TEST_SLOT = ReminderScheduler.MAX_REMINDERS
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
