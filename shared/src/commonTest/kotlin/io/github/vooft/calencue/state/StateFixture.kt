@@ -16,6 +16,7 @@ import io.github.vooft.calencue.testing.FakeCalendarApi
 import io.github.vooft.calencue.testing.FakeDriveApi
 import io.github.vooft.calencue.testing.FakeSheetsApi
 import io.github.vooft.calencue.testing.MutableClock
+import io.github.vooft.calencue.testing.RecordingLogger
 import io.github.vooft.calencue.testing.TestAccount
 import io.github.vooft.calencue.util.NoLogger
 import kotlin.time.Duration
@@ -45,8 +46,11 @@ class StateFixture(
     val settings = AppSettings(storage, AppJson)
     val accounts = AccountManager(authenticator, settings)
     val notes = NotesStore(drive, sheets, clock, zone)
+
+    /** What the reminder scheduler logged. */
+    val log = RecordingLogger()
     val coordinator = RefreshCoordinator(accounts, CalendarRepository(calendarApi), notes, settings, clock, zone, scope, NoLogger)
-    val reminders = ReminderScheduler(accounts, CalendarRepository(calendarApi), notes, settings, notifier, clock, zone, scope, NoLogger)
+    val reminders = ReminderScheduler(accounts, CalendarRepository(calendarApi), notes, settings, notifier, clock, zone, scope, log)
     val weekViewModel = WeekViewModel(coordinator, settings, accounts, notes, clock, zone, scope)
     val panel = EventPanelViewModel(notes, accounts, clock, scope, NoLogger)
     val accountsViewModel = AccountsViewModel(accounts, scope)

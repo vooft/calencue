@@ -16,6 +16,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import io.github.vooft.calencue.util.Logger
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -31,6 +32,7 @@ class AndroidReminderNotifier(
     context: Context,
     private val permissionLauncher: NotificationPermissionLauncher,
     private val clock: Clock,
+    private val logger: Logger,
 ) : ReminderNotifier {
     private val context = context.applicationContext
     private val alarms: AlarmManager = this.context.getSystemService(AlarmManager::class.java)
@@ -53,10 +55,22 @@ class AndroidReminderNotifier(
         val now = clock.now()
         // An alarm that is going off at this moment is not part of the new plan any more; its slot is left alone.
         val free = slots.indices.filterNot { slot -> slots[slot]?.let { it.fireAt <= now && now - it.fireAt < FIRING_GRACE } == true }
+        var set = 0
+        var exact = 0
+        var cancelled = 0
         free.forEachIndexed { index, slot ->
             val reminder = reminders.getOrNull(index)
-            if (reminder == null) cancel(slot) else schedule(slot, reminder)
+            if (reminder == null) {
+                if (cancel(slot)) cancelled++
+            } else {
+                set++
+                if (schedule(slot, reminder)) exact++
+            }
             slots[slot] = reminder
+        }
+        logger.info("Android: $set alarms set ($exact exact), $cancelled cancelled, ${slots.size - free.size} going off now")
+        if (set > 0 && !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            logger.warn("Android: notifications are not allowed for the app; reminders will not appear")
         }
     }
 
@@ -77,7 +91,8 @@ class AndroidReminderNotifier(
         workManager.enqueueUniquePeriodicWork(REFRESH_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
-    private fun schedule(slot: Int, reminder: Reminder) {
+    /** Returns whether the alarm is exact; an inexact one may go off minutes late. */
+    private fun schedule(slot: Int, reminder: Reminder): Boolean {
         val intent = alarmIntent()
             .putExtra(ReminderReceiver.EXTRA_EVENT_ID, reminder.eventId)
             .putExtra(ReminderReceiver.EXTRA_TITLE, reminder.title)
@@ -89,19 +104,23 @@ class AndroidReminderNotifier(
         try {
             if (exactAllowed) {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
-            } else {
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+                return true
             }
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         } catch (_: SecurityException) {
             // The exact-alarm permission was taken away between the check and the call.
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
         }
+        return false
     }
 
-    private fun cancel(slot: Int) {
-        val pending = PendingIntent.getBroadcast(context, slot, alarmIntent(), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE) ?: return
+    /** Returns whether there was an alarm to cancel. */
+    private fun cancel(slot: Int): Boolean {
+        val pending = PendingIntent.getBroadcast(context, slot, alarmIntent(), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+            ?: return false
         alarms.cancel(pending)
         pending.cancel()
+        return true
     }
 
     /** Extras are not part of a pending intent's identity: the slot number alone tells two alarms apart. */

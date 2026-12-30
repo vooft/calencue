@@ -1,6 +1,7 @@
 package io.github.vooft.calencue.reminders
 
 import io.github.vooft.calencue.di.initKoin
+import io.github.vooft.calencue.util.PrintLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ private class ForegroundPresenter : NSObject(), UNUserNotificationCenterDelegate
         willPresentNotification: UNNotification,
         withCompletionHandler: (UNNotificationPresentationOptions) -> Unit,
     ) {
+        PrintLogger.info("iOS: a reminder came due while the app is open; showing it as a banner")
         withCompletionHandler(
             UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound,
         )
@@ -52,20 +54,25 @@ fun registerReminderBackground() {
         identifier = REFRESH_TASK_ID,
         usingQueue = dispatch_get_main_queue(),
     ) { task -> if (task != null) runBackgroundRefresh(task) }
+    if (!backgroundRefreshRegistered) PrintLogger.warn("iOS did not accept the handler for background refreshes")
 }
 
 private fun runBackgroundRefresh(task: BGTask) {
+    PrintLogger.info("iOS: woken up for a background refresh")
     initKoin()
     val scheduler = KoinPlatform.getKoin().get<ReminderScheduler>()
     val job = backgroundScope.launch {
         try {
             // Ends by asking iOS for the next wake-up, if reminders are still on.
             scheduler.refreshNow()
+            PrintLogger.info("iOS: the background refresh is done")
             task.setTaskCompletedWithSuccess(true)
         } catch (e: CancellationException) {
+            PrintLogger.warn("iOS: the background refresh ran out of time")
             task.setTaskCompletedWithSuccess(false)
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            PrintLogger.warn("iOS: the background refresh failed", e)
             task.setTaskCompletedWithSuccess(false)
         }
     }

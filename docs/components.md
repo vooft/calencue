@@ -1088,9 +1088,27 @@ notifications are up to date, and does nothing while reminders are off.
 | Desktop | `DesktopReminderNotifier`: a coroutine that polls the wall clock, so that a reminder due during sleep is shown on wake-up unless the event has started. In the packaged macOS app and on Windows the desktop shell adds a Compose `Tray` icon and reminders go through its `TrayState`, so the system shows them under the app's name and icon. Otherwise they are shown with `osascript` on macOS (under the name "Script Editor"; this is the case for `./gradlew :desktopApp:run`), `notify-send` on Linux and a temporary tray icon on Windows; titles are passed as arguments, never as script text |
 | Web | `NoReminderNotifier` |
 
-The scheduler logs how many reminders it planned and, per account, the number
-of notes and upcoming events and how many minutes ahead the events with a note
-start. It never logs titles or note text.
+A change of the notes, the lead time or the time format plans again from the
+events in memory. The exception is a note for an event that the scheduler has
+not seen, typically one created in Google Calendar since the last look: that
+starts a fresh lookup, so the reminder does not wait for the next one.
+
+The scheduler logs what it does (`ReminderLog.kt` holds the wording):
+
+- why it looks up events or plans again;
+- per account, the number of notes, shown calendars and upcoming events;
+- every reminder that is new, changed or removed compared with the plan before,
+  with the reason for a removal;
+- once per event, why an event with a note gets no reminder (all day, already
+  started, closer than the lead time, over the limit);
+- how many notes have no upcoming event in the shown calendars;
+- the number of reminders scheduled and the minutes until the next one.
+
+A log line never contains a title or note text. An event is named by a short
+tag derived from a hash of its id, and by its start and reminder times. The
+platform notifiers log what they hand to the system, when a reminder comes due
+where the app can observe it, and background wake-ups. `PrintLogger` prefixes
+every line with the local time of day.
 
 The test reminder of the settings button is kept apart from real reminders: a
 slot of its own on Android, a reserved identifier on iOS and a timer of its

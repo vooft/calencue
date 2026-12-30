@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.github.vooft.calencue.shared.R
+import io.github.vooft.calencue.util.PrintLogger
 
 /** Shows the notification of a reminder when its alarm goes off. */
 class ReminderReceiver : BroadcastReceiver() {
@@ -17,10 +18,17 @@ class ReminderReceiver : BroadcastReceiver() {
         val text = intent.getStringExtra(EXTRA_TEXT).orEmpty()
         // The device was off or asleep for too long: a reminder after the start is of no use.
         val eventStart = intent.getLongExtra(EXTRA_EVENT_START, Long.MAX_VALUE)
-        if (System.currentTimeMillis() >= eventStart) return
+        val tag = eventTag(eventId)
+        if (System.currentTimeMillis() >= eventStart) {
+            PrintLogger.info("Android: the alarm for event $tag went off after the event had started; nothing shown")
+            return
+        }
 
         val manager = NotificationManagerCompat.from(context)
-        if (!manager.areNotificationsEnabled()) return
+        if (!manager.areNotificationsEnabled()) {
+            PrintLogger.warn("Android: the alarm for event $tag went off, but notifications are not allowed for the app")
+            return
+        }
         AndroidReminderNotifier.ensureChannel(context)
 
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
@@ -39,8 +47,10 @@ class ReminderReceiver : BroadcastReceiver() {
             .build()
         try {
             manager.notify(eventId.hashCode(), notification)
-        } catch (_: SecurityException) {
+            PrintLogger.info("Android: the alarm for event $tag went off; reminder shown")
+        } catch (e: SecurityException) {
             // The permission was withdrawn after the check above.
+            PrintLogger.warn("Android: could not show the reminder for event $tag", e)
         }
     }
 

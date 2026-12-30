@@ -74,7 +74,12 @@ class DesktopReminderNotifier(
         val now = clock.now()
         val (due, later) = pending.partition { it.fireAt <= now }
         pending = later
-        due.filter { now < it.eventStart }.forEach { reminder ->
+        due.forEach { reminder ->
+            if (now >= reminder.eventStart) {
+                logger.info("Reminder for event ${eventTag(reminder.eventId)} came due after the event had started; not shown")
+                return@forEach
+            }
+            logger.info("Reminder for event ${eventTag(reminder.eventId)} is due")
             try {
                 show(reminder.title, reminder.text)
             } catch (e: Exception) {

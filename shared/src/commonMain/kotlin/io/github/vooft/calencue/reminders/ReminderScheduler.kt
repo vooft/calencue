@@ -4,6 +4,7 @@ import io.github.vooft.calencue.auth.AccountManager
 import io.github.vooft.calencue.calendar.CalendarRepository
 import io.github.vooft.calencue.domain.CalendarEvent
 import io.github.vooft.calencue.domain.EventTime
+import io.github.vooft.calencue.domain.TimeFormat
 import io.github.vooft.calencue.google.GoogleApiException
 import io.github.vooft.calencue.notes.NotesState
 import io.github.vooft.calencue.notes.NotesStore
@@ -66,16 +67,27 @@ class ReminderScheduler(
     private val upcoming = mutableMapOf<String, List<CalendarEvent>>()
     private var refreshJob: Job? = null
 
+    /** The plan handed to the platform last, by event id; only for telling in the log what a new plan changes. */
+    private var scheduled: Map<String, Reminder> = emptyMap()
+
+    /** Why events with a note had no reminder in the last plan; a reason is logged when it is new. */
+    private var unscheduled: Map<String, NoReminder> = emptyMap()
+    private var notesWithoutEvent = 0
+
     init {
         if (notifier.isSupported) {
             scope.launch {
                 settings.remindersEnabled.collect { enabled ->
                     notifier.setBackgroundRefresh(enabled)
                     if (enabled) {
-                        startRefresh()
+                        startRefresh("reminders are on")
                     } else {
                         refreshJob?.cancel()
                         upcoming.clear()
+                        logger.info("Reminders: off, ${scheduled.size} removed")
+                        scheduled = emptyMap()
+                        unscheduled = emptyMap()
+                        notesWithoutEvent = 0
                         notifier.replaceAll(emptyList())
                     }
                 }
@@ -86,7 +98,7 @@ class ReminderScheduler(
                     .map { state -> state.accounts.map { it.id to state.statusOf(it.id) } }
                     .distinctUntilChanged()
                     .drop(1)
-                    .collect { if (settings.remindersEnabled.value) startRefresh() }
+                    .collect { if (settings.remindersEnabled.value) startRefresh("the signed-in accounts changed") }
             }
             scope.launch {
                 // Anything that changes the plan without new calendar data: a saved note, the lead time, the clock format.
@@ -96,15 +108,20 @@ class ReminderScheduler(
                     .flatMapLatest { ids ->
                         if (ids.isEmpty()) flowOf(emptyList()) else combine(ids.map { id -> notes.state(id).map { notedIds(it) } }) { it.toList() }
                     }
-                combine(noteIds, settings.reminderLeadMinutes, settings.timeFormat) { ids, lead, format -> Triple(ids, lead, format) }
+                // The first value is the starting point: the collector at the top makes the first plan.
+                var previous: PlanInputs? = null
+                combine(noteIds, settings.reminderLeadMinutes, settings.timeFormat, ::PlanInputs)
                     .distinctUntilChanged()
-                    .drop(1)
-                    .collect { if (settings.remindersEnabled.value) apply() }
+                    .collect { inputs ->
+                        val before = previous
+                        previous = inputs
+                        if (before != null && settings.remindersEnabled.value) replan(before, inputs)
+                    }
             }
             scope.launch {
                 while (isActive) {
                     delay(REFRESH_INTERVAL)
-                    if (settings.remindersEnabled.value) startRefresh()
+                    if (settings.remindersEnabled.value) startRefresh("${REFRESH_INTERVAL.inWholeMinutes} minutes have passed")
                 }
             }
         }
@@ -119,6 +136,7 @@ class ReminderScheduler(
                 return@launch
             }
             val granted = notifier.requestPermission()
+            logger.info("Reminders: asked to turn on, notifications are ${if (granted) "allowed" else "not allowed"}")
             _permissionDenied.value = !granted
             settings.setRemindersEnabled(granted)
         }
@@ -140,15 +158,34 @@ class ReminderScheduler(
     /** Reloads the upcoming events and notes and reschedules; returns when that is done. For background wake-ups. */
     suspend fun refreshNow() {
         if (!notifier.isSupported) return
-        scope.async { if (settings.remindersEnabled.value) startRefresh() else null }.await()?.join()
+        scope.async { if (settings.remindersEnabled.value) startRefresh("the app was woken up in the background") else null }.await()?.join()
     }
 
-    private fun startRefresh(): Job {
+    /** Plans again after a change that needs no new calendar data, unless a note points at an event not seen yet. */
+    private suspend fun replan(before: PlanInputs, inputs: PlanInputs) {
+        val added = inputs.noted.flatten().toSet() - before.noted.flatten().toSet()
+        val seen = upcoming.values.flatten().mapTo(HashSet()) { it.id }
+        if (added.any { it !in seen } && refreshJob?.isActive != true) {
+            // The event appeared in Google Calendar after the last look; without this its reminder would wait for the next one.
+            startRefresh("a note was written for an event that has not been looked up yet")
+            return
+        }
+        val what = buildList {
+            if (inputs.noted != before.noted) add("the notes changed")
+            if (inputs.leadMinutes != before.leadMinutes) add("the lead time is now ${inputs.leadMinutes} min")
+            if (inputs.timeFormat != before.timeFormat) add("the time format changed")
+        }
+        logger.info("Reminders: planning again, ${what.joinToString()}")
+        apply()
+    }
+
+    private fun startRefresh(reason: String): Job {
         refreshJob?.cancel()
-        return scope.launch { refresh() }.also { refreshJob = it }
+        return scope.launch { refresh(reason) }.also { refreshJob = it }
     }
 
-    private suspend fun refresh() {
+    private suspend fun refresh(reason: String) {
+        logger.info("Reminders: looking up the events of the next ${HORIZON.inWholeDays} days, $reason")
         val ids = accounts.state.value.accounts.map { it.id }
         (upcoming.keys - ids.toSet()).forEach(upcoming::remove)
         val now = clock.now()
@@ -198,18 +235,79 @@ class ReminderScheduler(
         val format = settings.timeFormat.value
         val now = clock.now()
         val known = accounts.state.value.accounts.map { it.id }
+        val noted = known.associateWith { notedIds(notes.state(it).value) }
         val reminders = known
             .flatMap { accountId ->
-                planReminders(upcoming[accountId].orEmpty(), notedIds(notes.state(accountId).value), lead, now, zone, format, MAX_REMINDERS)
+                planReminders(upcoming[accountId].orEmpty(), noted.getValue(accountId), lead, now, zone, format, MAX_REMINDERS)
             }
             .distinctBy { it.eventId }
             .sortedWith(compareBy<Reminder> { it.fireAt }.thenBy { it.eventId })
             .take(MAX_REMINDERS)
-        // Counts and times only: titles stay out of the log.
-        val next = reminders.firstOrNull()?.let { ", the next in ${(it.fireAt - now).inWholeMinutes} min" }.orEmpty()
-        logger.info("Reminders: ${reminders.size} scheduled$next")
+        logPlan(reminders, known, noted, now)
+        scheduled = reminders.associateBy { it.eventId }
         notifier.replaceAll(reminders)
     }
+
+    /**
+     * Says what the new plan adds, changes and removes, and why an event with a note gets no reminder.
+     * Tags, counts and times only: titles and note text stay out of the log.
+     */
+    private fun logPlan(reminders: List<Reminder>, known: List<String>, noted: Map<String, Set<String>>, now: Instant) {
+        val lead = settings.reminderLeadMinutes.value.minutes
+        val allNoted = noted.values.flatten().toSet()
+        val notedEvents = known
+            .flatMap { accountId -> upcoming[accountId].orEmpty().filter { it.id in noted.getValue(accountId) } }
+            .distinctBy { it.id }
+            .associateBy { it.id }
+
+        val changes = reminderChanges(scheduled, reminders, now, zone) { old ->
+            val event = notedEvents[old.eventId]
+            when {
+                old.fireAt <= now -> "its time has come"
+                old.eventId !in allNoted -> "its event no longer has a note"
+                event == null -> "its event is no longer among the upcoming events of the shown calendars"
+                else -> describeNoReminder(noReminderReason(event, lead, now), event, lead, now, MAX_REMINDERS)
+            }
+        }
+        changes.lines.forEach { logger.info("Reminders: $it") }
+
+        val planned = reminders.mapTo(HashSet()) { it.eventId }
+        val without = notedEvents.values.filterNot { it.id in planned }.associate { it.id to noReminderReason(it, lead, now) }
+        for ((eventId, reason) in without) {
+            // A reminder that was just removed has given its reason above.
+            if (unscheduled[eventId] == reason || eventId in scheduled) continue
+            // Known to be too close already; that it has begun since is no news.
+            if (reason == NoReminder.STARTED && eventId in unscheduled) continue
+            val event = notedEvents.getValue(eventId)
+            val start = (event.time as? EventTime.Timed)?.start?.let { " starting ${logTime(it, now, zone)}" }.orEmpty()
+            logger.info(
+                "Reminders: no reminder for event ${eventTag(eventId)}$start: " +
+                    describeNoReminder(reason, event, lead, now, MAX_REMINDERS),
+            )
+        }
+        unscheduled = without
+
+        // Only for accounts whose events have been looked up; before that every note would count.
+        val orphans = known.sumOf { accountId ->
+            val events = upcoming[accountId] ?: return@sumOf 0
+            val ids = events.mapTo(HashSet()) { it.id }
+            noted.getValue(accountId).count { it !in ids }
+        }
+        if (orphans != notesWithoutEvent) {
+            notesWithoutEvent = orphans
+            logger.info(
+                "Reminders: $orphans notes belong to events that are not among the upcoming events of the shown calendars " +
+                    "(over, more than ${HORIZON.inWholeDays} days ahead, or in a hidden calendar)",
+            )
+        }
+
+        val delta = if (changes.lines.isEmpty()) "no changes" else "${changes.added} new, ${changes.changed} changed, ${changes.removed} removed"
+        val next = reminders.firstOrNull()?.let { ", the next in ${(it.fireAt - now).inWholeMinutes} min" }.orEmpty()
+        logger.info("Reminders: ${reminders.size} scheduled ($delta)$next")
+    }
+
+    /** Everything a plan depends on apart from the calendar data. */
+    private data class PlanInputs(val noted: List<Set<String>>, val leadMinutes: Int, val timeFormat: TimeFormat)
 
     private fun notedIds(state: NotesState): Set<String> = (state as? NotesState.Loaded)?.notes?.keys.orEmpty()
 
