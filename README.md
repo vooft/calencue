@@ -115,9 +115,10 @@ later. The desktop app can also be started with `--test-reminder`:
 open desktopApp/build/compose/binaries/main/app/CalenCue.app --args --test-reminder   # packaged macOS app
 ```
 
-The reminder logic is covered by tests. Delivery has been tried by the author
-on no device yet: the Android, iOS and desktop notifiers are compiled and the
-iOS app starts with them in the simulator, nothing more.
+The reminder logic is covered by tests. The author has seen the test reminder
+arrive on iOS and on macOS started from Gradle. Not yet seen: a reminder for a
+real event on any platform, background refresh on iOS, anything on Android,
+Windows or Linux, and the packaged macOS app's own name and icon.
 
 ## Tests
 
