@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-CalenCue is a Kotlin Compose Multiplatform app (desktop JVM, web Wasm and JS, Android, iOS) that shows a read-only Google Calendar week view and lets the user attach one private plain-text note to each event. Notes are rows in a Google Sheet in the user's own Drive. There is no backend: every client talks to Google directly.
+CalenCue is a Kotlin Compose Multiplatform app (desktop JVM, web Wasm, Android, iOS) that shows a read-only Google Calendar week view and lets the user attach one private plain-text note to each event. Notes are rows in a Google Sheet in the user's own Drive. There is no backend: every client talks to Google directly.
 
 The design is specified in `docs/`, and code is expected to match it:
 
@@ -19,14 +19,13 @@ When a change alters behaviour described there, or in `README.md` or `PRIVACY.md
 ```shell
 ./gradlew :shared:jvmTest            # fastest loop; also renders screenshots
 ./gradlew :shared:jvmTest --tests "io.github.vooft.calencue.notes.NotesStoreTest"   # one spec
-./gradlew :shared:allTests           # JVM, Android host, iOS simulator, JS and Wasm
+./gradlew :shared:allTests           # JVM, Android host, iOS simulator and Wasm
 ./gradlew build                      # everything on all targets; this is what CI runs
 
 ./gradlew :desktopApp:run            # desktop
 ./gradlew :desktopApp:hotRun --auto  # desktop with hot reload
 ./gradlew :desktopApp:runDistributable   # desktop as a packaged app; on macOS reminders carry the app's name only this way
-./gradlew :webApp:wasmJsBrowserDevelopmentRun   # web, Wasm (http://localhost:8080)
-./gradlew :webApp:jsBrowserDevelopmentRun       # web, JS
+./gradlew :webApp:wasmJsBrowserDevelopmentRun   # web (http://localhost:8080)
 ./gradlew :androidApp:assembleDebug  # Android
 ```
 
@@ -53,7 +52,7 @@ Layers in `shared/src/commonMain`, top to bottom:
 - `google`: Ktor clients `CalendarApi`, `DriveApi`, `SheetsApi` behind interfaces, with `GoogleHttp` handling tokens, retries and error mapping.
 - `auth.GoogleAuthenticator`: the platform adapter contract.
 
-Platform source sets (`androidMain`, `iosMain`, `jvmMain`, `webMain`) hold only the OAuth user interaction, token and settings storage, crypto primitives, the HTTP engine and the `ReminderNotifier` that delivers notifications. `webMain` is shared by the `js` and `wasmJs` targets. Each platform signs in differently: PKCE with a loopback listener on desktop, PKCE in `ASWebAuthenticationSession` on iOS, the Play services authorization API on Android, and a Google Identity Services popup on web (access token only, about one hour, no refresh token).
+Platform source sets (`androidMain`, `iosMain`, `jvmMain`, `webMain`) hold only the OAuth user interaction, token and settings storage, crypto primitives, the HTTP engine and the `ReminderNotifier` that delivers notifications. `webMain` belongs to the `wasmJs` target; there is no plain JS build. Each platform signs in differently: PKCE with a loopback listener on desktop, PKCE in `ASWebAuthenticationSession` on iOS, the Play services authorization API on Android, and a Google Identity Services popup on web (access token only, about one hour, no refresh token).
 
 Wiring is Koin: `commonModule` in `di/Koin.kt` plus an `expect val platformModule` per platform. The state layer runs on one shared `CoroutineScope` with `limitedParallelism(1)`; it is confined to one coroutine at a time rather than made thread-safe, so do not introduce other dispatchers there.
 

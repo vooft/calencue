@@ -25,7 +25,7 @@ Related documents:
 - An optional reminder before every event that has a note, on Android, iOS
   and desktop (D17).
 - Notes stored in one Google Sheet per Google account, in that account's Drive.
-- Android, iOS, desktop (JVM) and web (Kotlin/Wasm with a JS fallback) from one
+- Android, iOS, desktop (JVM) and web (Kotlin/Wasm) from one
   Compose Multiplatform codebase.
 
 ### Explicitly out of scope for v1
@@ -488,8 +488,10 @@ Per platform:
 | Desktop | Loopback redirect server, browser launch, Preferences-backed settings, SHA-256 and random bytes, in-app reminder timer, window entry point |
 | Web | Google Identity Services interop, `localStorage`-backed settings, page entry point; no reminders |
 
-The web target ships both Wasm and JS builds from the shared `webMain` source
-set.
+The web app is a Kotlin/Wasm build only; its code is in the `webMain` source
+set. It needs a browser with WasmGC: Chrome 119, Firefox 120, Safari 18.2 or
+newer. A plain JavaScript build for older browsers was dropped on 2026-12-30
+to halve the web build and test work.
 
 ---
 

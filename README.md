@@ -7,7 +7,7 @@ plain-text note to any event. Notes are visible only to you: they are stored in
 a spreadsheet in your own Google Drive, not in the event, so other attendees
 never see them. Events with a note carry a small note icon.
 
-It runs on desktop (JVM), web (Wasm and JS), Android and iOS from one Kotlin
+It runs on desktop (JVM), web (Wasm), Android and iOS from one Kotlin
 Compose Multiplatform codebase.
 
 | Desktop | Phone |
@@ -79,8 +79,7 @@ the keys that are missing.
 | Desktop | `./gradlew :desktopApp:run` |
 | Desktop, hot reload | `./gradlew :desktopApp:hotRun --auto` |
 | Desktop, packaged app | `./gradlew :desktopApp:runDistributable` (on macOS, the only way to see reminders under the app's own name and icon) |
-| Web, Wasm | `./gradlew :webApp:wasmJsBrowserDevelopmentRun` |
-| Web, JS | `./gradlew :webApp:jsBrowserDevelopmentRun` |
+| Web | `./gradlew :webApp:wasmJsBrowserDevelopmentRun` |
 | Android | `./gradlew :androidApp:assembleDebug`, or run from the IDE |
 | iOS | open `iosApp` in Xcode and run on a simulator |
 
@@ -113,7 +112,7 @@ iOS app starts with them in the simulator, nothing more.
 ```shell
 ./gradlew build                      # everything, all targets
 ./gradlew :shared:jvmTest            # fastest loop
-./gradlew :shared:allTests           # JVM, iOS simulator, JS and Wasm
+./gradlew :shared:allTests           # JVM, Android host, iOS simulator and Wasm
 ```
 
 `:shared:jvmTest` also renders the screens off-screen to
