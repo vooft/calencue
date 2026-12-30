@@ -307,10 +307,15 @@ same account share one refresh.
 - A token rejected by Google with 401 is cleared from the Play services cache
   before retrying.
 - `signOut` revokes the app's access for that account.
-- The exact Play services API surface must be checked against current
-  documentation when this adapter is written.
+- A new account is chosen with the request's `SELECT_ACCOUNT` prompt; an
+  existing one is addressed by its email as a `com.google` account.
+- Written against `play-services-auth` 22.0.0, whose `AuthorizationClient`
+  offers `authorize`, `getAuthorizationResultFromIntent`, `clearToken` and
+  `revokeAccess`.
 
-**Web** does not use the PKCE flow either. `GisAuthenticator` in `webMain`:
+**Web** does not use the PKCE flow either. `PopupTokenAuthenticator` in
+`commonMain` holds the logic and `GisTokenClient` in `webMain` the JavaScript
+interop, written once for `js` and `wasmJs`:
 
 - Loads `https://accounts.google.com/gsi/client` once.
 - `signIn` creates a token client with the web client id and scopes and calls
@@ -639,6 +644,7 @@ sealed interface LoadState {
     data object Idle : LoadState
     data object Loading : LoadState           // nothing to show yet
     data object Refreshing : LoadState        // showing older data
+    data object NeedsSignIn : LoadState       // the active account must sign in again
     data object Offline : LoadState
     data class Error(val message: String) : LoadState
 }
@@ -646,6 +652,7 @@ sealed interface LoadState {
 class RefreshCoordinator {
     val weekData: StateFlow<WeekData?>
     val loadState: StateFlow<LoadState>
+    val notesLoadFailed: StateFlow<Boolean>    // note marks may be missing
     fun showWeek(week: Week)
     fun setCalendarVisible(calendarId: String, visible: Boolean)
     fun refresh()                              // manual
@@ -733,12 +740,18 @@ Width classes:
 
 ### 11.2 View models
 
-| View model | State | Intents |
+The state holders are plain classes in the `state` package, created once by
+Koin. They share one coroutine scope that runs a single coroutine at a time,
+so the state layer needs no locking; the UI only collects their `StateFlow`s.
+
+| State holder | State | Intents |
 |---|---|---|
-| `AppViewModel` | configuration status, accounts state | add account, switch, sign out, reauthorise |
-| `WeekViewModel` | current `Week`, `WeekData`, `LoadState`, notes map, "now" | previous, next, today, refresh, toggle calendar, select event |
-| `EventPanelViewModel` | selected event, saved note, draft text, save state | edit, save, clear, discard, close |
-| `SettingsViewModel` | settings values, notes sheet URL | change setting |
+| `AccountsViewModel` | accounts state, sign-in progress and error | add account, cancel sign-in, switch, sign out, reauthorise |
+| `WeekViewModel` | current `Week`, its layout, `LoadState`, calendars, noted event ids, notes sheet status | previous, next, today, refresh, toggle calendar |
+| `EventPanelViewModel` | selected event, saved note, draft text, save state, discard confirmation | select, edit, save, delete, guard an action, discard, close |
+
+Settings have no state holder: `SettingsDialog` reads and writes `AppSettings`
+directly, and "now" is a clock tick inside `MainScreen`.
 
 Save state: `Idle`, `Saving`, `Saved`, `Failed(message)`.
 

@@ -1,46 +1,118 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop (JVM).
+# CalenCue
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+Private notes for your Google Calendar events.
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+CalenCue shows your week the way Google Calendar does and lets you attach one
+plain-text note to any event. Notes are visible only to you: they are stored in
+a spreadsheet in your own Google Drive, not in the event, so other attendees
+never see them. Events with a note carry a small note icon.
 
-### Running the apps
+It runs on desktop (JVM), web (Wasm and JS), Android and iOS from one Kotlin
+Compose Multiplatform codebase.
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+| Desktop | Phone |
+|---|---|
+| ![Week view with the event panel](docs/images/desktop.png) | ![Week view on a narrow screen](docs/images/phone.png) |
 
-- Android app: `./gradlew :androidApp:assembleDebug`
-- Desktop app:
-  - Hot reload: `./gradlew :desktopApp:hotRun --auto`
-  - Standard run: `./gradlew :desktopApp:run`
-- Web app:
-  - Wasm target (faster, modern browsers): `./gradlew :webApp:wasmJsBrowserDevelopmentRun`
-  - JS target (slower, supports older browsers): `./gradlew :webApp:jsBrowserDevelopmentRun`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+The screenshots are rendered by the test suite from sample data.
 
-### Running tests
+## How It Works
 
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
+- **Calendar: read-only.** The app reads your calendar list and events. It
+  never creates, changes or deletes anything in Google Calendar.
+- **Notes: one spreadsheet per Google account.** The first time you save a
+  note, the app creates a Google Sheet called "CalenCue notes" in your Drive.
+  Each note is one row keyed by the event id. For recurring events every
+  occurrence has its own note.
+- **No server.** The app talks to Google directly from your device. There is
+  no CalenCue backend, account or analytics.
+- **Several accounts.** You can sign in to more than one Google account and
+  switch between them; each has its own calendars and its own notes sheet.
+- **Online only.** Nothing is cached on disk except preferences and sign-in
+  tokens.
 
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- Desktop tests: `./gradlew :shared:jvmTest`
-- Web tests:
-  - Wasm target: `./gradlew :shared:wasmJsTest`
-  - JS target: `./gradlew :shared:jsTest`
-- iOS tests: `./gradlew :shared:iosSimulatorArm64Test`
+See [PRIVACY.md](PRIVACY.md) for exactly what is accessed and stored, and
+[docs/architecture.md](docs/architecture.md) for the design.
 
----
+## Status
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
-[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform/#compose-multiplatform),
-[Kotlin/Wasm](https://kotl.in/wasm/)…
+CalenCue is a personal project that has not been released. Everything is
+covered by automated tests that run against in-memory stand-ins for Google's
+services. Signing in to a real Google account needs the OAuth setup below,
+and the sign-in adapters for the four platforms have not yet been exercised
+against Google by the author on every platform; treat them as untested until
+you have tried them.
 
-We would appreciate your feedback on Compose/Web and Kotlin/Wasm in the public Slack channel [#compose-web](https://slack-chats.kotlinlang.org/c/compose-web).
-If you face any issues, please report them on [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP).
+## Setup
+
+Google sign-in needs OAuth clients from a Google Cloud project of your own.
+None are included in this repository.
+
+1. Create a Google Cloud project and enable the **Google Calendar API**,
+   **Google Drive API** and **Google Sheets API**.
+2. Configure the OAuth consent screen (user type External) with the scopes
+   `openid`, `email`, `profile`, `calendar.calendarlist.readonly`,
+   `calendar.events.readonly` and `drive.file`. Set the publishing status to
+   "In production" so that refresh tokens do not expire after seven days.
+3. Create an OAuth client for each platform you want to run:
+
+   | Platform | Client type | Needs |
+   |---|---|---|
+   | Desktop | Desktop app | nothing else |
+   | Web | Web application | authorised JavaScript origin `http://localhost:8080` for local runs |
+   | Android | Android | package `io.github.vooft.calencue` and the SHA-1 from `./gradlew :androidApp:signingReport` |
+   | iOS | iOS | the bundle id of the `iosApp` target |
+
+4. Copy `local.properties.example` to `local.properties` and fill in the
+   client ids (and the desktop client secret). The file is ignored by git.
+   Each value can also be given as an environment variable; the names are in
+   the example file. Android needs no value: Google recognises the app by its
+   package name and signing certificate.
+
+Without these values the app builds and starts, and shows a screen listing
+the keys that are missing.
+
+## Running
+
+| Platform | Command |
+|---|---|
+| Desktop | `./gradlew :desktopApp:run` |
+| Desktop, hot reload | `./gradlew :desktopApp:hotRun --auto` |
+| Web, Wasm | `./gradlew :webApp:wasmJsBrowserDevelopmentRun` |
+| Web, JS | `./gradlew :webApp:jsBrowserDevelopmentRun` |
+| Android | `./gradlew :androidApp:assembleDebug`, or run from the IDE |
+| iOS | open `iosApp` in Xcode and run on a simulator |
+
+On the web, Google only hands the page an access token that lasts about an
+hour; after that the app asks you to sign in again with one click.
+
+## Tests
+
+```shell
+./gradlew build                      # everything, all targets
+./gradlew :shared:jvmTest            # fastest loop
+./gradlew :shared:allTests           # JVM, iOS simulator, JS and Wasm
+```
+
+`:shared:jvmTest` also renders the screens off-screen to
+`shared/build/screenshots/`.
+
+## Project Layout
+
+| Path | Contents |
+|---|---|
+| `shared/` | All application code: domain, Google API clients, notes storage, state, UI |
+| `androidApp/`, `desktopApp/`, `webApp/`, `iosApp/` | Thin entry points |
+| `docs/` | Architecture, component specifications and the implementation plan |
+
+## Limitations
+
+- Week view only.
+- Plain-text notes, one per event, up to 50,000 characters.
+- The app cannot see a notes spreadsheet it did not create itself, so the
+  sheet must be the one the app made (it can be renamed or moved).
+- Editing the same note on two devices at once: the last save wins.
+
+## Licence
+
+[MIT](LICENSE)
