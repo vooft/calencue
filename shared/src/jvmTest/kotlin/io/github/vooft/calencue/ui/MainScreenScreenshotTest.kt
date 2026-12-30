@@ -86,6 +86,7 @@ class MainScreenScreenshotTest : FunSpec({
                         panelViewModel = panel,
                         accountsViewModel = accountsViewModel,
                         settings = settings,
+                        reminders = reminders,
                         notesLoadFailed = coordinator.notesLoadFailed,
                         clock = clock,
                         zone = zone,
@@ -194,6 +195,29 @@ class MainScreenScreenshotTest : FunSpec({
                             onTimeFormat = {},
                             theme = ThemeMode.SYSTEM,
                             onTheme = {},
+                        )
+                    }
+                }
+            }
+        }.length() shouldBeGreaterThan 5_000
+        renderScreenshot("settings-reminders", 420, 900) {
+            CalenCueTheme(darkTheme = false) {
+                Surface(Modifier.fillMaxSize()) {
+                    Box(Modifier.padding(24.dp).width(360.dp)) {
+                        SettingsContent(
+                            weekStartLabels = listOf("Monday", "Sunday", "Saturday"),
+                            weekStartIndex = 0,
+                            onWeekStart = {},
+                            timeFormat = TimeFormat.H24,
+                            onTimeFormat = {},
+                            theme = ThemeMode.SYSTEM,
+                            onTheme = {},
+                            reminders = ReminderSettingsUi(
+                                enabled = true,
+                                leadMinutes = 10,
+                                permissionDenied = true,
+                                limitation = "Reminders appear only while CalenCue is running.",
+                            ),
                         )
                     }
                 }

@@ -20,12 +20,27 @@ in your Drive other than the ones it created.
 | Data | Location |
 |---|---|
 | Notes | A Google Sheet named "CalenCue notes" in your own Google Drive, one per account |
-| Calendar events | In memory only, while the app is open |
-| Preferences (week start, time format, theme, shown calendars, signed-in accounts) | The platform's app preferences on your device |
+| Calendar events | In memory only, while the app is open. If you turn on reminders, see below |
+| Preferences (week start, time format, theme, reminder settings, shown calendars, signed-in accounts) | The platform's app preferences on your device |
 | Sign-in tokens | Desktop: the Java user preferences of your OS account, not encrypted. iOS: the Keychain. Android: held by Google Play services, not by the app. Web: the browser's local storage, valid for about an hour |
 
 Alongside each note the spreadsheet row holds the event's start, title, id and
 calendar id, so that the sheet is readable on its own.
+
+## Reminders
+
+Reminders are off unless you turn them on in the settings. They are local
+notifications created on your device; no push service is involved.
+
+- A reminder shows the event's title, its start time and the words "You have
+  a note". The text of a note is never put into a notification.
+- To show a reminder later, the app hands it to the operating system ahead of
+  time. Android and iOS therefore hold the titles and times of your upcoming
+  events that have a note, up to a week ahead, until each reminder has been
+  shown or replaced. Turning reminders off or signing out removes them.
+- While reminders are on, the Android and iOS apps also wake up in the
+  background from time to time to read your calendars and the notes
+  spreadsheet, for every account you are signed in to.
 
 ## What Is Sent Where
 

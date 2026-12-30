@@ -12,6 +12,7 @@ import io.github.vooft.calencue.google.KtorSheetsApi
 import io.github.vooft.calencue.google.SheetsApi
 import io.github.vooft.calencue.notes.NotesStore
 import io.github.vooft.calencue.refresh.RefreshCoordinator
+import io.github.vooft.calencue.reminders.ReminderScheduler
 import io.github.vooft.calencue.state.AccountsViewModel
 import io.github.vooft.calencue.state.EventPanelViewModel
 import io.github.vooft.calencue.state.WeekViewModel
@@ -42,8 +43,8 @@ val PreferencesSettings = named("preferences")
 val TokenSettings = named("tokens")
 
 /**
- * Platform-specific bindings: `HttpClientEngine`, `RequiredConfig`, the [PreferencesSettings] instance and the
- * `GoogleAuthenticator`.
+ * Platform-specific bindings: `HttpClientEngine`, `RequiredConfig`, the [PreferencesSettings] instance, the
+ * `GoogleAuthenticator` and the `ReminderNotifier`.
  */
 expect val platformModule: Module
 
@@ -74,6 +75,7 @@ val commonModule: Module = module {
     single { CalendarRepository(get()) }
     single { NotesStore(get(), get(), get(), get()) }
     single { RefreshCoordinator(get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { ReminderScheduler(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
 
     single { WeekViewModel(get(), get(), get(), get(), get(), get(), get()) }
     single { EventPanelViewModel(get(), get(), get(), get(), get()) }

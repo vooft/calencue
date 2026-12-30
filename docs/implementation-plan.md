@@ -35,6 +35,7 @@ Not yet done:
 | Phase 10, task 8: web hosting | Open question Q1 |
 | Phase 11, task 6: swipe between weeks on a phone | Deferred; the arrows and horizontal day scrolling work |
 | Phase 13, task 6: desktop packaging check | Not run |
+| Reminders (added after the plan, D17): delivery on a real Android device, iPhone and desktop | Only the shared logic and the desktop timer are tested automatically |
 
 Identifiers that the Google Cloud setup depends on:
 

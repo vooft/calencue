@@ -9,6 +9,9 @@ import io.github.vooft.calencue.config.RequiredConfig
 import io.github.vooft.calencue.notes.NotesStore
 import io.github.vooft.calencue.refresh.LoadState
 import io.github.vooft.calencue.refresh.RefreshCoordinator
+import io.github.vooft.calencue.reminders.NoReminderNotifier
+import io.github.vooft.calencue.reminders.ReminderNotifier
+import io.github.vooft.calencue.reminders.ReminderScheduler
 import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.state.AccountsViewModel
 import io.github.vooft.calencue.state.EventPanelViewModel
@@ -31,6 +34,7 @@ class KoinGraphTest : FunSpec({
             single { RequiredConfig(emptyList()) }
             single<Settings>(PreferencesSettings) { MapSettings() }
             single<GoogleAuthenticator> { FakeAuthenticator() }
+            single<ReminderNotifier> { NoReminderNotifier }
         }
         val app = koinApplication { modules(commonModule, platform) }
         try {
@@ -43,6 +47,7 @@ class KoinGraphTest : FunSpec({
             koin.get<AccountsViewModel>().signIn.value.inProgress shouldBe false
             koin.get<EventPanelViewModel>().state.value shouldBe null
             koin.get<WeekViewModel>().state.value.hasData shouldBe false
+            koin.get<ReminderScheduler>().isSupported shouldBe false
             koin.get<CoroutineScope>().cancel()
         } finally {
             app.close()

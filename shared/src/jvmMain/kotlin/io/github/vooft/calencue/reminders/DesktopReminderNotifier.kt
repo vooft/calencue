@@ -1,0 +1,139 @@
+package io.github.vooft.calencue.reminders
+
+import io.github.vooft.calencue.util.Logger
+import java.awt.SystemTray
+import java.awt.TrayIcon
+import java.awt.image.BufferedImage
+import java.util.concurrent.TimeUnit
+import javax.imageio.ImageIO
+import kotlin.concurrent.thread
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Shows reminders from a timer inside the app, so they appear only while the app is running.
+ *
+ * @param show Puts a notification on screen; replaced in tests.
+ */
+class DesktopReminderNotifier(
+    private val clock: Clock,
+    private val logger: Logger,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val show: (title: String, text: String) -> Unit = { title, text -> showInBackground(title, text, logger) },
+) : ReminderNotifier {
+    private val lock = Any()
+    private var pending: List<Reminder> = emptyList()
+    private var timer: Job? = null
+
+    override val isSupported: Boolean = true
+    override val limitation: String = "On a computer, reminders appear only while CalenCue is running."
+
+    /** The operating system decides whether notifications are shown; there is nothing to ask for from here. */
+    override suspend fun requestPermission(): Boolean = true
+
+    override suspend fun replaceAll(reminders: List<Reminder>) {
+        synchronized(lock) {
+            // A reminder that has just come due is no longer part of the new plan and must not be lost with the old one.
+            fireDue()
+            pending = reminders.sortedBy { it.fireAt }
+            timer?.cancel()
+            timer = if (pending.isEmpty()) null else scope.launch { run() }
+        }
+    }
+
+    override fun setBackgroundRefresh(enabled: Boolean) = Unit
+
+    private suspend fun run() {
+        while (true) {
+            val wait = synchronized(lock) {
+                fireDue()
+                pending.firstOrNull()?.let { it.fireAt - clock.now() }
+            } ?: return
+            // Short steps against the wall clock: a long delay does not advance while the computer sleeps.
+            delay(wait.coerceIn(Duration.ZERO, POLL))
+        }
+    }
+
+    /** Shows and removes every pending reminder whose time has come. One whose event has started is dropped unseen. */
+    private fun fireDue() {
+        val now = clock.now()
+        val (due, later) = pending.partition { it.fireAt <= now }
+        pending = later
+        due.filter { now < it.eventStart }.forEach { reminder ->
+            try {
+                show(reminder.title, reminder.text)
+            } catch (e: Exception) {
+                logger.warn("Could not show a reminder", e)
+            }
+        }
+    }
+
+    private companion object {
+        val POLL = 20.seconds
+    }
+}
+
+private const val APP_NAME = "CalenCue"
+private const val COMMAND_TIMEOUT_SECONDS = 10L
+private const val TRAY_ICON_LIFETIME_MS = 15_000L
+
+/** The helper programs can take a moment; the timer and the state layer must not wait for them. */
+private fun showInBackground(title: String, text: String, logger: Logger) {
+    thread(isDaemon = true, name = "calencue-reminder") {
+        try {
+            showSystemNotification(title, text, logger)
+        } catch (e: Exception) {
+            logger.warn("Could not show a reminder", e)
+        }
+    }
+}
+
+/** Hands the notification to the operating system. Titles are passed as arguments, never as part of a script. */
+private fun showSystemNotification(title: String, text: String, logger: Logger) {
+    val os = System.getProperty("os.name").orEmpty().lowercase()
+    when {
+        "mac" in os -> runCommand(
+            "osascript",
+            "-e", "on run argv",
+            "-e", "display notification (item 2 of argv) with title (item 1 of argv)",
+            "-e", "end run",
+            "--", title, text,
+        )
+        "win" in os -> showTrayMessage(title, text, logger)
+        else -> runCommand("notify-send", "--app-name=$APP_NAME", "--", title, text)
+    }
+}
+
+private fun runCommand(vararg command: String) {
+    val process = ProcessBuilder(*command)
+        .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+        .redirectError(ProcessBuilder.Redirect.DISCARD)
+        .start()
+    process.outputStream.close()
+    if (!process.waitFor(COMMAND_TIMEOUT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly()
+}
+
+/** Windows shows a balloon only for an icon in the notification area, so one is added for the length of the message. */
+private fun showTrayMessage(title: String, text: String, logger: Logger) {
+    if (!SystemTray.isSupported()) {
+        logger.warn("Reminders need the notification area, which is not available")
+        return
+    }
+    val image = DesktopReminderNotifier::class.java.getResourceAsStream("/icon.png")?.use(ImageIO::read)
+        ?: BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+    val icon = TrayIcon(image, APP_NAME).apply { isImageAutoSize = true }
+    val tray = SystemTray.getSystemTray()
+    tray.add(icon)
+    icon.displayMessage(title, text, TrayIcon.MessageType.NONE)
+    Thread {
+        Thread.sleep(TRAY_ICON_LIFETIME_MS)
+        tray.remove(icon)
+    }.apply { isDaemon = true }.start()
+}
