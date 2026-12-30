@@ -108,7 +108,7 @@ hour; after that the app asks you to sign in again with one click.
 | `shared/` | All application code: domain, Google API clients, notes storage, state, UI |
 | `androidApp/`, `desktopApp/`, `webApp/`, `iosApp/` | Thin entry points |
 | `docs/` | Architecture, component specifications and the implementation plan |
-| `scripts/generate-icons.py` | Regenerates the app icon for every platform; the SVG sources are in `docs/icon/` |
+| `scripts/generate-icons.py` | Regenerates the app icon for every platform from `docs/icon/icon.svg`; needs Chrome and ImageMagick |
 
 ## Limitations
 

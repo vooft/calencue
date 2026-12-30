@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1254" height="1254" viewBox="0 0 1254 1254" role="img" aria-labelledby="title">
+  <title id="title">CalenCue — calendar with three rows of five days and three sticky notes</title>
+  <defs>
+    <radialGradient id="coral" cy="38%" r="80%">
+      <stop stop-color="#ff6560"/>
+      <stop offset="1" stop-color="#fa494a"/>
+    </radialGradient>
+    <linearGradient id="paper" x2=".28" y2="1">
+      <stop stop-color="#fff0df"/>
+      <stop offset=".5" stop-color="#ffead5"/>
+      <stop offset="1" stop-color="#ffe8d1"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#fffdf3"/>
+      <stop offset=".35" stop-color="#ffe8cc"/>
+      <stop offset=".85" stop-color="#f6cfa9"/>
+      <stop offset=".98" stop-color="#efbd96"/>
+      <stop offset="1" stop-color="#cb885d"/>
+    </linearGradient>
+    <linearGradient id="binding" x2=".85" y2=".6">
+      <stop stop-color="#920c22"/>
+      <stop offset=".52" stop-color="#520006"/>
+      <stop offset="1" stop-color="#8f1220"/>
+    </linearGradient>
+    <radialGradient id="lacquer" cx=".35" cy=".29" r=".75"
+                    gradientTransform="rotate(10 .35 .29)">
+      <stop stop-color="#ff969b"/>
+      <stop offset=".16" stop-color="#ef5969"/>
+      <stop offset=".39" stop-color="#c62b3e"/>
+      <stop offset=".7" stop-color="#9c0e20"/>
+      <stop offset=".88" stop-color="#810817"/>
+      <stop offset="1" stop-color="#530006"/>
+    </radialGradient>
+    <radialGradient id="hole">
+      <stop offset=".76" stop-color="#480600"/>
+      <stop offset=".85" stop-color="#934017"/>
+      <stop offset="1" stop-color="#b35520" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="terracotta" x2=".8" y2="1">
+      <stop stop-color="#e26548"/>
+      <stop offset="1" stop-color="#cf5139"/>
+    </linearGradient>
+    <linearGradient id="lemon" x2=".3" y2="1">
+      <stop stop-color="#ffdd5b"/>
+      <stop offset=".55" stop-color="#ffce36"/>
+      <stop offset="1" stop-color="#ffe373"/>
+    </linearGradient>
+    <linearGradient id="mint" x2=".3" y2="1">
+      <stop stop-color="#c9e8a9"/>
+      <stop offset=".6" stop-color="#b6da92"/>
+      <stop offset="1" stop-color="#def5bb"/>
+    </linearGradient>
+    <linearGradient id="curl" x1=".4" y1=".1" x2=".63" y2=".92">
+      <stop stop-color="#fff" stop-opacity=".85"/>
+      <stop offset=".4" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#692100" stop-opacity=".38"/>
+    </linearGradient>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="25"/>
+    </filter>
+    <filter id="shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="fine" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+
+    <path id="page" d="M212 235 H1042 Q1138 235 1146 340 L1174 939
+      Q1180 1041 1075 1041 H179 Q74 1041 80 939 L108 340 Q116 235 212 235Z"/>
+    <path id="back" d="M210 235 H1044 Q1140 235 1151 348 L1199 988
+      Q1205 1100 1090 1100 H164 Q49 1100 55 988 L103 348 Q114 235 210 235Z"/>
+    <path id="loop" d="M290 236 C290 144 320 95 376 95
+      C430 95 450 143 450 234 H377 L352 258Z"/>
+    <g id="ring">
+      <path d="M303 252 H417 L393 351 H302Z" fill="#a34919" opacity=".35" filter="url(#shadow)"/>
+      <circle cx="345" cy="331" r="66" fill="url(#hole)"/>
+      <circle cx="349" cy="338" r="53" fill="#4a0304"/>
+      <path fill="url(#lacquer)" d="M290 236 C290 144 320 95 376 95
+        C423 95 446 141 449 203 C441 141 411 124 396 171
+        C380 220 380 280 394 327 C407 358 383 390 348 390
+        C305 390 290 333 290 236Z"/>
+    </g>
+
+    <!-- All day and note shapes are centred on the day's position. -->
+    <rect id="day" x="-60" y="-60" width="120" height="120" rx="26"
+          fill="url(#terracotta)" stroke="#fffbeb" stroke-width="2"/>
+    <path id="sheet" d="M-83 -61 Q-82 -81 -62 -81 H62 Q82 -81 82 -60
+      V49 Q82 70 58 74 Q17 82 -64 81 Q-84 81 -84 61Z"/>
+    <path id="fold" d="M-7 80 C31 79 21 55 57 54 Q82 56 82 44
+      Q85 70 58 76 Q32 82 -7 80Z"/>
+    <g id="note">
+      <use xlink:href="#sheet" x="3" y="17" fill="#8b390d" opacity=".62" filter="url(#shadow)"/>
+      <path d="M-79 51 H78 V70 Q38 83 -60 87 Q-78 87 -79 75Z"
+            fill="#7b2800" opacity=".55" filter="url(#fine)"/>
+      <use xlink:href="#sheet" y="3" fill="currentColor"/>
+      <use xlink:href="#sheet" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+      <use xlink:href="#fold" fill="currentColor"/>
+      <use xlink:href="#fold" fill="url(#curl)"/>
+      <path d="M-39 -19 L40 -23 M-40 17 L33 13" fill="none"
+            stroke="#711b14" stroke-width="18" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <rect width="1254" height="1254" fill="url(#coral)"/>
+  <g id="calendar">
+    <rect x="69" y="901" width="1116" height="216" rx="95"
+          fill="#74020b" opacity=".88" filter="url(#soft)"/>
+    <rect x="108" y="952" width="1038" height="162" rx="70"
+          fill="#560208" opacity=".7" filter="url(#shadow)"/>
+    <g fill="url(#binding)">
+      <use xlink:href="#loop"/>
+      <use xlink:href="#loop" x="513"/>
+    </g>
+    <use xlink:href="#back" y="8" fill="url(#edge)"/>
+    <use xlink:href="#back" fill="#ffdfbd"/>
+    <use xlink:href="#page" y="31" fill="#953e12" opacity=".68" filter="url(#soft)"/>
+    <use xlink:href="#page" y="19" fill="#a95725" opacity=".55" filter="url(#shadow)"/>
+    <use xlink:href="#page" y="13" fill="#da9c70"/>
+    <use xlink:href="#page" fill="url(#paper)" stroke="url(#edge)" stroke-width="7"/>
+    <use xlink:href="#ring"/>
+    <use xlink:href="#ring" x="513"/>
+  </g>
+
+  <g id="week-1" transform="translate(0 498)">
+    <use xlink:href="#day" x="225"/>
+    <use xlink:href="#day" x="426"/>
+    <use xlink:href="#day" x="627"/>
+    <use xlink:href="#note" transform="translate(828) rotate(-9)" fill="url(#lemon)" color="#f0a100"/>
+    <use xlink:href="#day" x="1029"/>
+  </g>
+  <g id="week-2" transform="translate(0 695)">
+    <use xlink:href="#day" x="225"/>
+    <use xlink:href="#note" transform="translate(426) rotate(-11)" fill="url(#mint)" color="#88a84c"/>
+    <use xlink:href="#day" x="627"/>
+    <use xlink:href="#day" x="828"/>
+    <use xlink:href="#day" x="1029"/>
+  </g>
+  <g id="week-3" transform="translate(0 892)">
+    <use xlink:href="#day" x="225"/>
+    <use xlink:href="#day" x="426"/>
+    <use xlink:href="#note" transform="translate(627) rotate(-10)" fill="url(#lemon)" color="#f0a100"/>
+    <use xlink:href="#day" x="828"/>
+    <use xlink:href="#day" x="1029"/>
+  </g>
+</svg>
