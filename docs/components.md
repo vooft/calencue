@@ -77,7 +77,7 @@ Deliberately not used:
 | Google platform SDKs for Calendar, Drive, Sheets | REST through Ktor is shared across all targets |
 | Local database | Online-only, nothing is persisted |
 | Material icons artifact | A handful of icons are defined as `ImageVector`s in `ui.icons` |
-| Logging library | A minimal `Logger` interface with a `println` implementation |
+| Logging library | A minimal `Logger` interface with a `println` implementation; on iOS it writes to the system log with `NSLog` |
 | BuildKonfig or similar | A small Gradle task generates the configuration object |
 
 ---
@@ -1108,7 +1108,9 @@ A log line never contains a title or note text. An event is named by a short
 tag derived from a hash of its id, and by its start and reminder times. The
 platform notifiers log what they hand to the system, when a reminder comes due
 where the app can observe it, and background wake-ups. `PrintLogger` prefixes
-every line with the local time of day.
+every line with the local time of day and writes it with `println`, except on
+iOS, where `NSLog` puts it into the system log: that is the only place where a
+line survives when no computer is attached.
 
 The test reminder of the settings button is kept apart from real reminders: a
 slot of its own on Android, a reserved identifier on iOS and a timer of its
