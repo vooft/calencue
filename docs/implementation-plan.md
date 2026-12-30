@@ -35,7 +35,7 @@ Not yet done:
 | Phase 10, task 8: web hosting | Open question Q1 |
 | Phase 11, task 6: swipe between weeks on a phone | Deferred; the arrows and horizontal day scrolling work |
 | Phase 13, task 6: desktop packaging check | Not run |
-| Reminders (added after the plan, D17): a reminder for a real event, iOS background refresh, Android, Windows, Linux, the packaged macOS app | The test reminder was seen on iOS and on macOS started from Gradle on 2026-12-30; the shared logic and the desktop timer are tested automatically |
+| Reminders (added after the plan, D17): a reminder for a real event outside iOS, iOS background refresh, Android, Windows, Linux, the packaged macOS app | A reminder for a real event was seen on iOS, and the test reminder on iOS and on macOS started from Gradle, on 2026-12-30; the shared logic and the desktop timer are tested automatically |
 
 Identifiers that the Google Cloud setup depends on:
 
