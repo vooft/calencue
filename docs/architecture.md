@@ -189,7 +189,7 @@ all accepted under D6:
 
 | Platform | Storage | Protection |
 |---|---|---|
-| iOS | Keychain | OS-protected |
+| iOS | Keychain, `AfterFirstUnlockThisDeviceOnly` | OS-protected and not carried to another device. Readable while the device is locked, once it has been unlocked after a restart: the background refresh of the reminders runs with the screen locked |
 | Android | None in the app | Managed by Play services |
 | Desktop | Java Preferences | Plain text in the user's profile, accepted for v1 (D14); an OS keychain is a later improvement |
 | Web | `localStorage` | Readable by any script on the origin; limited to a one-hour, narrowly scoped token |
