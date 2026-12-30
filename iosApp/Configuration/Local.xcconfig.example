@@ -1,0 +1,4 @@
+// Copy this file to Local.xcconfig (ignored by git) to build for a real device.
+// The team id is shown in Xcode under Settings > Accounts. It is appended to the
+// bundle id, which becomes io.github.vooft.calencue.calencue<TEAM_ID>.
+TEAM_ID=
