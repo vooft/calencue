@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -19,9 +21,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.vooft.calencue.domain.TimeFormat
 import io.github.vooft.calencue.domain.WeekdayNames
@@ -126,18 +132,63 @@ fun SettingsContent(
             if (reminders.permissionDenied) {
                 Hint("Notifications are turned off for CalenCue. Allow them in the system settings, then try again.", isError = true)
             }
-            if (reminders.enabled) {
-                AppSettings.REMINDER_LEAD_OPTIONS.forEach { minutes ->
-                    Option(leadLabel(minutes), selected = minutes == reminders.leadMinutes) { onReminderLead(minutes) }
-                }
-            }
+            if (reminders.enabled) ReminderLeadOptions(reminders.leadMinutes, onReminderLead)
             Hint("A reminder shows the event's title and time, never the text of the note.")
             reminders.limitation?.let { Hint(it) }
         }
     }
 }
 
-private fun leadLabel(minutes: Int): String = if (minutes == 60) "1 hour before" else "$minutes minutes before"
+/** The named lead times and "Custom", which takes any whole number of minutes up to a day. */
+@Composable
+private fun ReminderLeadOptions(leadMinutes: Int, onReminderLead: (Int) -> Unit) {
+    val presets = AppSettings.REMINDER_LEAD_PRESETS
+    // Custom stays selected while the user types, also when the number happens to equal a named one.
+    var custom by remember { mutableStateOf(leadMinutes !in presets) }
+    var customText by remember { mutableStateOf(leadMinutes.toString()) }
+    val customMinutes = parseLeadMinutes(customText)
+
+    presets.forEach { minutes ->
+        Option(leadLabel(minutes), selected = !custom && minutes == leadMinutes) {
+            custom = false
+            onReminderLead(minutes)
+        }
+    }
+    Option("Custom", selected = custom) {
+        custom = true
+        customText = leadMinutes.toString()
+    }
+    if (custom) {
+        OutlinedTextField(
+            value = customText,
+            onValueChange = { text ->
+                customText = text.filter(Char::isDigit).take(MAX_LEAD_DIGITS)
+                parseLeadMinutes(customText)?.let(onReminderLead)
+            },
+            label = { Text("Minutes before") },
+            singleLine = true,
+            isError = customMinutes == null,
+            supportingText = if (customMinutes == null) {
+                { Text("Enter a whole number from ${AppSettings.REMINDER_LEAD_RANGE.first} to ${AppSettings.REMINDER_LEAD_RANGE.last}.") }
+            } else {
+                null
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth().padding(start = 36.dp, top = 4.dp, bottom = 4.dp),
+        )
+    }
+}
+
+private const val MAX_LEAD_DIGITS = 4
+
+/** The custom lead time in [text], or `null` if it is not a number in the allowed range. */
+internal fun parseLeadMinutes(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it in AppSettings.REMINDER_LEAD_RANGE }
+
+internal fun leadLabel(minutes: Int): String = when (minutes) {
+    1 -> "1 minute before"
+    60 -> "1 hour before"
+    else -> "$minutes minutes before"
+}
 
 @Composable
 private fun Hint(text: String, isError: Boolean = false) {

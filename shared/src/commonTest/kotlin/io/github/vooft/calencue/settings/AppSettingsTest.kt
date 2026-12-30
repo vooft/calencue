@@ -27,13 +27,20 @@ class AppSettingsTest : FunSpec({
         AppSettings(storage, AppJson).apply {
             setRemindersEnabled(true)
             setReminderLeadMinutes(30)
-            shouldThrow<IllegalArgumentException> { setReminderLeadMinutes(7) }
+            shouldThrow<IllegalArgumentException> { setReminderLeadMinutes(0) }
+            shouldThrow<IllegalArgumentException> { setReminderLeadMinutes(24 * 60 + 1) }
         }
         val reloaded = AppSettings(storage, AppJson)
         reloaded.remindersEnabled.value shouldBe true
         reloaded.reminderLeadMinutes.value shouldBe 30
 
-        storage.putInt("reminderLeadMinutes", 7)
+        // A custom value, such as the 15 minutes that used to be offered by name, is kept.
+        AppSettings(storage, AppJson).apply { setReminderLeadMinutes(1) }
+        AppSettings(storage, AppJson).apply { setReminderLeadMinutes(24 * 60) }
+        storage.putInt("reminderLeadMinutes", 15)
+        AppSettings(storage, AppJson).reminderLeadMinutes.value shouldBe 15
+
+        storage.putInt("reminderLeadMinutes", 0)
         AppSettings(storage, AppJson).reminderLeadMinutes.value shouldBe 10
     }
 
