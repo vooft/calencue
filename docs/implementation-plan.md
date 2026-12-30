@@ -9,20 +9,33 @@ point into those documents.
 
 ## 1. Current State
 
-As of 2026-12-29 the repository is a Compose Multiplatform template with the
-groundwork below already done.
+As of 2026-12-30 all thirteen phases are implemented in code. What remains is
+verification that cannot be automated: nothing has been run against a real
+Google account yet, because that needs the Google Cloud setup in Section 3.
 
 | Area | State |
 |---|---|
 | Modules | `:shared`, `:androidApp`, `:desktopApp`, `:webApp`, and the `iosApp` Xcode project |
 | Targets in `:shared` | Android, iOS (arm64 and simulator arm64), JVM, JS, Wasm |
 | Toolchain | Kotlin 2.5.0, AGP 9.4.1, Gradle 9.9.4, compile SDK 37.1 |
-| Libraries present | Compose Multiplatform and Material 3 1.13.0, lifecycle 2.11.0, Ktor 3.6.3 with all engines, kotlinx.serialization, kotlinx-datetime 0.9.1, Multiplatform Settings, Koin |
-| Tests | Kotest 6.3.0 with KSP, one placeholder spec per source set, green on all targets |
-| App code | `App.kt` placeholder showing the platform name; `Platform` expect/actual |
-| Android manifest | No `INTERNET` permission yet |
-| CI | Dependabot only; no build workflow |
-| Licence, contributor docs | None yet; the licence will be MIT |
+| Domain, week layout, week view | Done, unit-tested |
+| Accounts and sign-in | Done for all four platforms: PKCE with a loopback listener on desktop, PKCE with `ASWebAuthenticationSession` and the Keychain on iOS, the Play services authorization API on Android, Google Identity Services on the web |
+| Google API layer, calendar repository, notes store | Done, tested against in-memory fakes and a mock HTTP engine |
+| Refresh coordinator, state holders, screens | Done; screens are rendered off-screen by `:shared:jvmTest` into `shared/build/screenshots/` |
+| Tests | Kotest 6.3.0; green on JVM, Android host, iOS simulator, JS and Wasm |
+| CI | `.github/workflows/build.yaml` runs `./gradlew build` |
+| Licence and docs | MIT `LICENSE`, `README.md`, `PRIVACY.md` |
+
+Not yet done:
+
+| Item | Why |
+|---|---|
+| Every "Manual check" in Section 4 | Needs OAuth clients and real accounts |
+| Phase 5, task 6: confirm the two narrow Calendar scopes are sufficient | Needs a real sign-in; the fallback is `calendar.readonly` |
+| Phase 10, task 8: web hosting | Open question Q1 |
+| Phase 11, task 6: swipe between weeks on a phone | Deferred; the arrows and horizontal day scrolling work |
+| Phase 13, task 5: app icon | Open question Q3 |
+| Phase 13, task 6: desktop packaging check | Not run |
 
 Identifiers that the Google Cloud setup depends on:
 
@@ -253,9 +266,9 @@ Tasks:
 8. `SignInScreen`, and in `AppRoot` the switch between sign-in and main.
 9. Account section of the drawer: list, switch, add, sign out, "sign in
    again". The rest of the drawer comes in Phase 8.
-10. Temporary `FakeAuthenticator` for the platforms that have no real adapter
-    yet, so they keep building; it reports "sign-in is not available on this
-    platform yet".
+10. Temporary `UnavailableAuthenticator` for the platforms that have no real
+    adapter yet, so they keep building; it reports "sign-in is not available
+    on this platform yet". No platform uses it any more.
 
 Tests:
 
@@ -456,7 +469,8 @@ Tasks:
 1. `webMain` interop for Google Identity Services: script loading, token
    client, request with prompt or login hint, revoke. Written once for both
    `js` and `wasmJs`.
-2. `GisAuthenticator` with per-account tokens in memory and `localStorage`.
+2. `PopupTokenAuthenticator` in `commonMain` over a `GisTokenClient` in
+   `webMain`, with per-account tokens in `localStorage`.
 3. Session-expired banner and "Reconnect"; gesture-safe token check on Save,
    Refresh and Reconnect clicks.
 4. Draft preservation across reconnect.
@@ -467,8 +481,9 @@ Tasks:
    content security policy, if any, allows the Google script and endpoints.
 8. Decide and document hosting; add the deployed origin to the Web client.
 
-Tests: token expiry logic and storage round trip in `webMain` tests, run on
-both `js` and `wasmJs`.
+Tests: token expiry logic and storage round trip in `commonTest`; the
+JavaScript interop in `webTest` against a stand-in for Google's script, run in
+the browser on both `js` and `wasmJs`.
 
 Manual check in Chrome, Firefox and Safari, Wasm and JS builds:
 
