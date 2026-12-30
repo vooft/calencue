@@ -115,6 +115,11 @@ later. The desktop app can also be started with `--test-reminder`:
 open desktopApp/build/compose/binaries/main/app/CalenCue.app --args --test-reminder   # packaged macOS app
 ```
 
+When a reminder does not arrive, the app's console output says why: lines
+starting with `[calencue]` and containing `Reminders:` name every reminder that
+was added, changed or removed, and the reason an event with a note got none.
+Events appear there as a short tag and their times, never by title.
+
 The reminder logic is covered by tests. The author has seen the test reminder
 arrive on iOS and on macOS started from Gradle. Not yet seen: a reminder for a
 real event on any platform, background refresh on iOS, anything on Android,
