@@ -17,13 +17,13 @@ Android and a physical iOS device have not been tried yet.
 | Area | State |
 |---|---|
 | Modules | `:shared`, `:androidApp`, `:desktopApp`, `:webApp`, and the `iosApp` Xcode project |
-| Targets in `:shared` | Android, iOS (arm64 and simulator arm64), JVM, JS, Wasm |
+| Targets in `:shared` | Android, iOS (arm64 and simulator arm64), JVM, Wasm (the JS target was dropped on 2026-12-30) |
 | Toolchain | Kotlin 2.5.0, AGP 9.4.1, Gradle 9.9.4, compile SDK 37.1 |
 | Domain, week layout, week view | Done, unit-tested |
 | Accounts and sign-in | Done for all four platforms: PKCE with a loopback listener on desktop, PKCE with `ASWebAuthenticationSession` and the Keychain on iOS, the Play services authorization API on Android, Google Identity Services on the web |
 | Google API layer, calendar repository, notes store | Done, tested against in-memory fakes and a mock HTTP engine |
 | Refresh coordinator, state holders, screens | Done; screens are rendered off-screen by `:shared:jvmTest` into `shared/build/screenshots/` |
-| Tests | Kotest 6.3.0; green on JVM, Android host, iOS simulator, JS and Wasm |
+| Tests | Kotest 6.3.0; green on JVM, Android host, iOS simulator and Wasm |
 | CI | `.github/workflows/build.yaml` runs `./gradlew build` |
 | Licence and docs | MIT `LICENSE`, `README.md`, `PRIVACY.md` |
 
@@ -467,8 +467,7 @@ Goal: the same app in the browser with Google Identity Services
 Tasks:
 
 1. `webMain` interop for Google Identity Services: script loading, token
-   client, request with prompt or login hint, revoke. Written once for both
-   `js` and `wasmJs`.
+   client, request with prompt or login hint, revoke.
 2. `PopupTokenAuthenticator` in `commonMain` over a `GisTokenClient` in
    `webMain`, with per-account tokens in `localStorage`.
 3. Session-expired banner and "Reconnect"; gesture-safe token check on Save,
@@ -483,9 +482,9 @@ Tasks:
 
 Tests: token expiry logic and storage round trip in `commonTest`; the
 JavaScript interop in `webTest` against a stand-in for Google's script, run in
-the browser on both `js` and `wasmJs`.
+the browser on `wasmJs`.
 
-Manual check in Chrome, Firefox and Safari, Wasm and JS builds:
+Manual check in Chrome, Firefox and Safari:
 
 - Sign in, add the second account, switch.
 - Reload within the hour without being asked again.

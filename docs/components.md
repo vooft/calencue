@@ -17,7 +17,7 @@ signatures may change during implementation.
 | `:shared` | Everything: UI, state, domain, Google clients, notes, auth logic |
 | `:androidApp` | `MainActivity`, manifest, Koin start |
 | `:desktopApp` | `main()`, window, Koin start |
-| `:webApp` | `main()`, `index.html`, Koin start (Wasm and JS) |
+| `:webApp` | `main()`, `index.html`, Koin start (Wasm) |
 | `iosApp/` | Xcode project hosting the shared view controller |
 
 Source sets in `:shared`:
@@ -28,7 +28,7 @@ Source sets in `:shared`:
 | `androidMain` | Play services authenticator, Android settings factory, OkHttp engine, reminder alarms, receiver and worker |
 | `iosMain` | `ASWebAuthenticationSession` adapter, Keychain settings, crypto primitives, Darwin engine, reminder notifications and background task |
 | `jvmMain` | Loopback authenticator pieces, Preferences settings, crypto primitives, Java engine, reminder timer |
-| `webMain` | Google Identity Services interop, `localStorage` settings (shared by `js` and `wasmJs`) |
+| `webMain` | Google Identity Services interop, `localStorage` settings (the `wasmJs` target) |
 | `commonTest` | Kotest specs for everything in `commonMain` |
 
 Base package: `io.github.vooft.calencue`.
@@ -319,7 +319,7 @@ same account share one refresh.
 
 **Web** does not use the PKCE flow either. `PopupTokenAuthenticator` in
 `commonMain` holds the logic and `GisTokenClient` in `webMain` the JavaScript
-interop, written once for `js` and `wasmJs`:
+interop:
 
 - Loads `https://accounts.google.com/gsi/client` once.
 - `signIn` creates a token client with the web client id and scopes and calls
@@ -1040,7 +1040,7 @@ refresh coordinator.
 ## 15. Testing
 
 All shared tests are Kotest `FunSpec` classes in `commonTest` and run on JVM,
-Android host, iOS simulator, JS and Wasm.
+Android host, iOS simulator and Wasm.
 
 | Area | Approach |
 |---|---|

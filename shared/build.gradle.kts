@@ -69,12 +69,6 @@ kotlin {
     
     jvm()
     
-    js {
-        browser()
-        // required by Compose UI tests on the js target so the Skiko runtime gets bundled (CMP-4906)
-        binaries.executable()
-    }
-    
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
