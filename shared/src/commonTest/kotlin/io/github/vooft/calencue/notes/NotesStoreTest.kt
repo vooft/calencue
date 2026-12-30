@@ -241,6 +241,72 @@ class NotesStoreTest : FunSpec({
         f.store.sheetUrl(ACC) shouldBe null
     }
 
+    test("a sheet moved to the trash is abandoned: loading finds nothing and the next save starts a new one") {
+        val f = Fixture()
+        f.store.save(ACC, meeting, "first")
+        f.drive.trashed += "sheet-1"
+
+        f.store.load(ACC)
+        f.notes() shouldBe emptyMap()
+        f.store.sheetUrl(ACC) shouldBe null
+
+        f.store.save(ACC, trip, "second") shouldBe SaveResult(createdNewSheet = true)
+        f.sheets.rows("sheet-1").map { it.getOrNull(4) } shouldBe listOf("Event ID", "ev-1")
+        f.sheets.rows("sheet-2").map { it.getOrNull(4) } shouldBe listOf("Event ID", "ev-2")
+        f.store.save(ACC, meeting, "third") shouldBe SaveResult(createdNewSheet = false)
+    }
+
+    test("a save straight after the sheet was moved to the trash does not write into it") {
+        val f = Fixture()
+        f.store.save(ACC, meeting, "first")
+        f.drive.trashed += "sheet-1"
+
+        f.store.save(ACC, trip, "second") shouldBe SaveResult(createdNewSheet = true)
+
+        f.sheets.rows("sheet-1").map { it.getOrNull(4) } shouldBe listOf("Event ID", "ev-1")
+        f.notes().keys shouldBe setOf("ev-2")
+    }
+
+    test("when the sheet disappears and another one exists, the save goes there and nothing is created") {
+        val f = Fixture()
+        f.store.save(ACC, meeting, "first")
+        f.drive.existing(ACC, "other", header, listOf("", "", "kept", "", "ev-9", ""))
+        f.sheets.deleted += "sheet-1"
+
+        f.store.save(ACC, trip, "second") shouldBe SaveResult(createdNewSheet = false)
+
+        f.drive.created shouldBe 1
+        f.notes().keys shouldBe setOf("ev-9", "ev-2")
+        f.store.sheetUrl(ACC) shouldBe "https://docs.google.com/spreadsheets/d/other"
+    }
+
+    test("a first save that fails before the sheet is initialised is completed by the retry in the same file") {
+        val f = Fixture()
+        f.store.load(ACC)
+        f.sheets.failure = GoogleApiException.Server(503)
+        shouldThrow<GoogleApiException.Server> { f.store.save(ACC, meeting, "first") }
+        f.drive.created shouldBe 1
+        f.sheets.failure = null
+
+        f.store.save(ACC, meeting, "first") shouldBe SaveResult(createdNewSheet = false)
+
+        f.drive.created shouldBe 1
+        f.sheets.title("sheet-1") shouldBe "Notes"
+        f.sheets.rows("sheet-1").map { it.getOrNull(4) } shouldBe listOf("Event ID", "ev-1")
+        f.notes().keys shouldBe setOf("ev-1")
+    }
+
+    test("a save into a found file that was never initialised initialises it first") {
+        val f = Fixture()
+        f.store.load(ACC)
+        f.drive.existing(ACC, "s", title = "Sheet1")
+
+        f.store.save(ACC, meeting, "first")
+
+        f.drive.created shouldBe 0
+        f.sheets.rows("s").map { it.getOrNull(4) } shouldBe listOf("Event ID", "ev-1")
+    }
+
     test("with two matching files the oldest is used") {
         val f = Fixture()
         f.drive.existing(ACC, "old", header, listOf("", "", "from old", "", "ev-1", ""))

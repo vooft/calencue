@@ -11,6 +11,7 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import kotlin.time.Instant
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -84,6 +85,24 @@ class ApiClientsTest : FunSpec({
         first.parameters["orderBy"] shouldBe "startTime"
         first.parameters.getAll("eventTypes") shouldBe KtorCalendarApi.EVENT_TYPES
         requests[1].url.parameters["pageToken"] shouldBe "next"
+    }
+
+    test("a file is available unless it is in the trash or gone") {
+        val requests = mutableListOf<HttpRequestData>()
+        val api = KtorDriveApi(
+            http(requests) { request ->
+                when (request.url.encodedPath.substringAfterLast('/')) {
+                    "present" -> respondJson("""{"trashed":false}""")
+                    "binned" -> respondJson("""{"trashed":true}""")
+                    else -> respondJson("{}", HttpStatusCode.NotFound)
+                }
+            },
+        )
+
+        api.isAvailable(id, "present") shouldBe true
+        api.isAvailable(id, "binned") shouldBe false
+        api.isAvailable(id, "gone") shouldBe false
+        requests[0].url.toString() shouldBe "https://www.googleapis.com/drive/v3/files/present?fields=trashed"
     }
 
     test("the notes file is found by its app properties and created with them") {

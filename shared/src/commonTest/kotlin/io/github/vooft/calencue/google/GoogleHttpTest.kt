@@ -103,6 +103,25 @@ class GoogleHttpTest : FunSpec({
         shouldThrow<GoogleApiException.Server> { broken.request(id) { url("https://example.test/x") } }.status shouldBe 503
     }
 
+    test("a server error is retried only for requests that are safe to repeat; rate limiting always is") {
+        suspend fun attempts(requestMethod: HttpMethod, status: HttpStatusCode): Int {
+            var calls = 0
+            val http = GoogleHttp(mockClient { calls++; respondJson("{}", status) }, accountManagerWith(TestAccount), AppJson)
+            shouldThrow<GoogleApiException> {
+                http.request(id) {
+                    method = requestMethod
+                    url("https://example.test/x")
+                }
+            }
+            return calls
+        }
+
+        attempts(HttpMethod.Post, HttpStatusCode.ServiceUnavailable) shouldBe 1
+        attempts(HttpMethod.Put, HttpStatusCode.ServiceUnavailable) shouldBe 4
+        attempts(HttpMethod.Get, HttpStatusCode.ServiceUnavailable) shouldBe 4
+        attempts(HttpMethod.Post, HttpStatusCode.TooManyRequests) shouldBe 4
+    }
+
     test("403, 404 and other statuses are mapped") {
         fun http(status: HttpStatusCode, body: String = "{}") = mockClient { respondJson(body, status) }
         val accounts = accountManagerWith(TestAccount)
