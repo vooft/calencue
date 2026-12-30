@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.vooft.calencue.refresh.LoadState
 import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.state.AccountsViewModel
@@ -124,6 +129,7 @@ fun MainScreen(
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var editorFocused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    var overlayDrawerOpen by remember { mutableStateOf(false) }
 
     val onBannerAction: (BannerAction) -> Unit = { action ->
         when (action) {
@@ -161,6 +167,7 @@ fun MainScreen(
         val drawerDocked = expanded && maxWidth - panelWidthBeside - DrawerWidth >= MinWeekWidthBesideDrawer
         val drawerOpen = drawerChoice ?: drawerDocked
         val closeDrawerIfOverlay = { if (!drawerDocked) drawerChoice = false }
+        SideEffect { overlayDrawerOpen = drawerOpen && !drawerDocked }
 
         // A drawer opened beside the week must not turn into an overlay when the panel takes its room.
         var wasDocked by remember { mutableStateOf(drawerDocked) }
@@ -280,6 +287,10 @@ fun MainScreen(
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
+    // Dialogs handle back themselves; behind them an overlay drawer closes first, then the event panel.
+    BackAction(enabled = panel != null && !overlayDrawerOpen, onBack = panelViewModel::close)
+    BackAction(enabled = overlayDrawerOpen) { drawerChoice = false }
+
     if (settingsOpen) SettingsDialog(settings, onDismiss = { settingsOpen = false })
 
     if (confirmDiscard) {
@@ -291,6 +302,18 @@ fun MainScreen(
             dismissButton = { TextButton(onClick = panelViewModel::keepEditing) { Text("Keep editing") } },
         )
     }
+}
+
+/** Runs [onBack] on the system back gesture or button while [enabled]. */
+@Composable
+private fun BackAction(enabled: Boolean, onBack: () -> Unit) {
+    // There is no dispatcher when the screen is rendered off-screen, as the screenshot tests do.
+    if (LocalNavigationEventDispatcherOwner.current == null) return
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = enabled,
+        onBackCompleted = onBack,
+    )
 }
 
 /** Dims the content under an overlay; a click anywhere on it dismisses the overlay. */
