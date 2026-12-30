@@ -81,13 +81,18 @@ class FakeCalendarApi : CalendarApi {
 class FakeDriveApi(private val sheets: FakeSheetsApi) : DriveApi {
     /** Per account, oldest first. */
     val files = mutableMapOf<String, MutableList<DriveFileDto>>()
+    /** Ids of files moved to the trash: hidden from Drive, while the fake Sheets API goes on serving them. */
+    val trashed = mutableSetOf<String>()
     var findCalls = 0
     var created = 0
 
     override suspend fun findNotesFiles(accountId: String): List<DriveFileDto> {
         findCalls++
-        return files[accountId].orEmpty().filterNot { it.id in sheets.deleted }
+        return files[accountId].orEmpty().filterNot { it.id in sheets.deleted || it.id in trashed }
     }
+
+    override suspend fun isAvailable(accountId: String, fileId: String): Boolean =
+        files[accountId].orEmpty().any { it.id == fileId } && fileId !in sheets.deleted && fileId !in trashed
 
     override suspend fun createNotesFile(accountId: String): DriveFileDto {
         val file = DriveFileDto(id = "sheet-${++created}", name = "CalenCue notes")

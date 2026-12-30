@@ -55,6 +55,9 @@ class NotesStore(
     private val states = mutableMapOf<String, MutableStateFlow<NotesState>>()
     private val spreadsheetIds = mutableMapOf<String, String>()
 
+    /** Accounts whose remembered spreadsheet has disappeared and has not been replaced yet. */
+    private val lostSheets = mutableSetOf<String>()
+
     /** Operations on the sheet are serialised so that a load never interleaves with a save. */
     private val mutex = Mutex()
 
@@ -66,6 +69,7 @@ class NotesStore(
     /** Drops everything remembered about [accountId]. */
     fun forget(accountId: String) {
         spreadsheetIds.remove(accountId)
+        lostSheets.remove(accountId)
         states.remove(accountId)
     }
 
@@ -81,34 +85,42 @@ class NotesStore(
      */
     suspend fun save(accountId: String, event: CalendarEvent, text: String): SaveResult = mutex.withLock {
         require(text.length <= Note.MAX_LENGTH) { "A note can be at most ${Note.MAX_LENGTH} characters long" }
-        if (stateFlow(accountId).value is NotesState.NotLoaded) loadLocked(accountId)
+        // A sheet that has gone since the last load is replaced by whatever exists now before anything is written.
+        if (stateFlow(accountId).value is NotesState.NotLoaded || !knownSheetAvailable(accountId)) loadLocked(accountId)
         if (stateFlow(accountId).value is NotesState.Unavailable) throw NotesUnavailableException()
 
-        val hadSheet = spreadsheetIds.containsKey(accountId)
         try {
             write(accountId, event, text)
-            SaveResult(createdNewSheet = false)
         } catch (_: GoogleApiException.NotFound) {
-            // The spreadsheet was deleted while the app was running: start over with a new one.
+            // The spreadsheet was deleted between the check above and the write: start over.
             spreadsheetIds.remove(accountId)
-            stateFlow(accountId).value = NotesState.Loaded(emptyMap(), clock.now())
+            lostSheets += accountId
+            loadLocked(accountId)
+            if (stateFlow(accountId).value is NotesState.Unavailable) throw NotesUnavailableException()
             write(accountId, event, text)
-            SaveResult(createdNewSheet = hadSheet && text.isNotBlank())
         }
+        SaveResult(createdNewSheet = spreadsheetIds.containsKey(accountId) && lostSheets.remove(accountId))
     }
 
     private suspend fun write(accountId: String, event: CalendarEvent, text: String) {
         val blank = text.isBlank()
         var spreadsheetId = locate(accountId)
+        var eventIds: List<List<String>>? = null
         if (spreadsheetId == null) {
             if (blank) return
             spreadsheetId = drive.createNotesFile(accountId).id
-            initialise(accountId, spreadsheetId)
+            // Remembered before it is initialised, so that a retry after a failure continues with this file.
             spreadsheetIds[accountId] = spreadsheetId
+        } else {
+            // Looked up immediately before writing; see docs/architecture.md, "Concurrency".
+            eventIds = readRows(accountId, spreadsheetId, NoteRowCodec.EVENT_ID_RANGE)
+        }
+        if (eventIds == null) {
+            // No "Notes" tab: the file is new, or an earlier save failed between creating and initialising it.
+            if (!initialiseIfUntouched(accountId, spreadsheetId)) throw NotesUnavailableException()
+            eventIds = emptyList()
         }
 
-        // Looked up immediately before writing; see docs/architecture.md, "Concurrency".
-        val eventIds = sheets.readRange(accountId, spreadsheetId, NoteRowCodec.EVENT_ID_RANGE)
         val index = eventIds.indexOfLast { it.firstOrNull()?.trim() == event.id }
         val now = clock.now()
         val row = NoteRowCodec.encode(event, if (blank) "" else text, now, zone)
@@ -125,16 +137,18 @@ class NotesStore(
 
     private suspend fun loadLocked(accountId: String) {
         val flow = stateFlow(accountId)
+        knownSheetAvailable(accountId)
         var spreadsheetId = locate(accountId)
         var rows: List<List<String>>? = emptyList()
         if (spreadsheetId != null) {
             try {
-                rows = readAllRows(accountId, spreadsheetId)
+                rows = readRows(accountId, spreadsheetId, NoteRowCodec.ALL_ROWS_RANGE)
             } catch (_: GoogleApiException.NotFound) {
-                // The cached spreadsheet is gone; look once more in case another one exists.
+                // The spreadsheet went between the check and the read; look once more in case another one exists.
                 spreadsheetIds.remove(accountId)
+                lostSheets += accountId
                 spreadsheetId = locate(accountId)
-                rows = if (spreadsheetId != null) readAllRows(accountId, spreadsheetId) else emptyList()
+                rows = if (spreadsheetId != null) readRows(accountId, spreadsheetId, NoteRowCodec.ALL_ROWS_RANGE) else emptyList()
             }
         }
         if (spreadsheetId == null) {
@@ -142,14 +156,7 @@ class NotesStore(
             return
         }
         if (rows == null) {
-            // There is no "Notes" tab. An untouched first tab means the file was never initialised;
-            // anything else was arranged by hand and must not be overwritten.
-            if (sheets.readRange(accountId, spreadsheetId, NoteRowCodec.FIRST_TAB_HEADER_RANGE).isEmpty()) {
-                initialise(accountId, spreadsheetId)
-                flow.value = NotesState.Loaded(emptyMap(), clock.now())
-            } else {
-                flow.value = NotesState.Unavailable(NotesProblem.UNRECOGNISED_LAYOUT, sheetUrlOf(spreadsheetId))
-            }
+            if (initialiseIfUntouched(accountId, spreadsheetId)) flow.value = NotesState.Loaded(emptyMap(), clock.now())
             return
         }
         if (rows.isEmpty()) {
@@ -174,18 +181,51 @@ class NotesStore(
         flow.value = NotesState.Loaded(notes, clock.now())
     }
 
-    /** All rows of the "Notes" tab, or `null` if the spreadsheet has no tab of that name. */
-    private suspend fun readAllRows(accountId: String, spreadsheetId: String): List<List<String>>? = try {
-        sheets.readRange(accountId, spreadsheetId, NoteRowCodec.ALL_ROWS_RANGE)
+    /** The rows of [range] in the "Notes" tab, or `null` if the spreadsheet has no tab of that name. */
+    private suspend fun readRows(accountId: String, spreadsheetId: String, range: String): List<List<String>>? = try {
+        sheets.readRange(accountId, spreadsheetId, range)
     } catch (e: GoogleApiException.Unexpected) {
         // The Sheets API answers 400 "Unable to parse range" for a tab that does not exist.
         if (e.status == BAD_REQUEST) null else throw e
     }
 
+    /**
+     * Deals with a spreadsheet that has no "Notes" tab. An untouched first tab means the file was never initialised,
+     * so it is initialised now; anything else was arranged by hand, must not be overwritten and makes notes unavailable.
+     *
+     * @return whether the spreadsheet is now ready for notes.
+     */
+    private suspend fun initialiseIfUntouched(accountId: String, spreadsheetId: String): Boolean {
+        if (sheets.readRange(accountId, spreadsheetId, NoteRowCodec.FIRST_TAB_HEADER_RANGE).isNotEmpty()) {
+            stateFlow(accountId).value = NotesState.Unavailable(NotesProblem.UNRECOGNISED_LAYOUT, sheetUrlOf(spreadsheetId))
+            return false
+        }
+        initialise(accountId, spreadsheetId)
+        return true
+    }
+
+    /**
+     * Checks that the remembered spreadsheet still exists and is not in the trash, and forgets it otherwise. Drive is
+     * asked because the Sheets API is not relied on to refuse a spreadsheet that has been moved to the trash.
+     *
+     * @return `false` if a remembered spreadsheet has just been forgotten.
+     */
+    private suspend fun knownSheetAvailable(accountId: String): Boolean {
+        val known = spreadsheetIds[accountId] ?: return true
+        if (drive.isAvailable(accountId, known)) return true
+        spreadsheetIds.remove(accountId)
+        lostSheets += accountId
+        return false
+    }
+
     private suspend fun locate(accountId: String): String? {
         spreadsheetIds[accountId]?.let { return it }
         val found = drive.findNotesFiles(accountId).firstOrNull()?.id
-        if (found != null) spreadsheetIds[accountId] = found
+        if (found != null) {
+            spreadsheetIds[accountId] = found
+            // An existing spreadsheet takes the place of the lost one, so nothing new will be created.
+            lostSheets.remove(accountId)
+        }
         return found
     }
 
