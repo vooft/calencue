@@ -90,9 +90,12 @@ fun WeekView(
     var allDayExpanded by remember(firstDay) { mutableStateOf(false) }
 
     BoxWithConstraints(modifier) {
-        val gutterWidth = if (maxWidth < WeekMetrics.CompactBreakpoint) WeekMetrics.GutterWidthCompact else WeekMetrics.GutterWidth
+        val compact = maxWidth < WeekMetrics.CompactBreakpoint
+        val gutterWidth = if (compact) WeekMetrics.GutterWidthCompact else WeekMetrics.GutterWidth
         val available = maxWidth - gutterWidth
-        val dayWidth = maxOf(WeekMetrics.MinDayWidth, available / layout.days.size)
+        // A narrow view scrolls sideways through full-width days; a wider one always shows the whole week.
+        val fittedDayWidth = available / layout.days.size
+        val dayWidth = if (compact) maxOf(WeekMetrics.MinDayWidth, fittedDayWidth) else fittedDayWidth
         val gridWidth = dayWidth * layout.days.size
         val scrollsHorizontally = gridWidth > available + 0.5.dp
         val horizontalScroll = rememberScrollState()

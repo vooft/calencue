@@ -1,0 +1,223 @@
+package io.github.vooft.calencue.state
+
+import io.github.vooft.calencue.auth.AccountManager
+import io.github.vooft.calencue.domain.CalendarEvent
+import io.github.vooft.calencue.domain.Note
+import io.github.vooft.calencue.google.GoogleApiException
+import io.github.vooft.calencue.notes.NotesState
+import io.github.vooft.calencue.notes.NotesStore
+import io.github.vooft.calencue.notes.NotesUnavailableException
+import io.github.vooft.calencue.util.Logger
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+sealed interface SaveState {
+    data object Idle : SaveState
+
+    data object Saving : SaveState
+
+    data object Saved : SaveState
+
+    data class Failed(val message: String) : SaveState
+}
+
+/**
+ * The event panel: the selected event and the note being edited.
+ *
+ * @property savedText The note as stored in the spreadsheet; empty if there is none.
+ * @property draft What the editor shows.
+ * @property notesAvailable `false` while the notes spreadsheet cannot be used; the editor is read-only then.
+ */
+data class EventPanelState(
+    val event: CalendarEvent,
+    val savedText: String = "",
+    val draft: String = "",
+    val saveState: SaveState = SaveState.Idle,
+    val notesAvailable: Boolean = true,
+) {
+    val isDirty: Boolean get() = draft != savedText
+
+    val isSaving: Boolean get() = saveState == SaveState.Saving
+
+    val canSave: Boolean get() = isDirty && !isSaving && notesAvailable
+
+    val canDelete: Boolean get() = savedText.isNotEmpty() && !isSaving && notesAvailable
+}
+
+/** Selection, editing and saving of the note of one event. [scope] must execute one coroutine at a time. */
+class EventPanelViewModel(
+    private val notes: NotesStore,
+    private val accounts: AccountManager,
+    private val clock: Clock,
+    private val scope: CoroutineScope,
+    private val logger: Logger,
+) {
+    private val _state = MutableStateFlow<EventPanelState?>(null)
+    val state: StateFlow<EventPanelState?> = _state.asStateFlow()
+
+    private val _confirmDiscard = MutableStateFlow(false)
+
+    /** The user is being asked whether to discard unsaved changes. */
+    val confirmDiscard: StateFlow<Boolean> = _confirmDiscard.asStateFlow()
+
+    private val _sheetRecreated = MutableStateFlow(false)
+
+    /** The notes spreadsheet had disappeared and a new one was created by the last save. */
+    val sheetRecreated: StateFlow<Boolean> = _sheetRecreated.asStateFlow()
+
+    private var pendingAction: (() -> Unit)? = null
+    private var latestNotes: NotesState = NotesState.NotLoaded
+
+    init {
+        scope.launch { activeNotes(accounts, notes).collect(::onNotes) }
+        scope.launch {
+            // The panel shows an event of one account; it does not survive a switch.
+            var previous = accounts.state.value.activeAccountId
+            accounts.state.collect { state ->
+                if (state.activeAccountId != previous) {
+                    previous = state.activeAccountId
+                    _state.value = null
+                    dropConfirmation()
+                }
+            }
+        }
+    }
+
+    /** Opens the panel for [event], asking first if the current note has unsaved changes. */
+    fun select(event: CalendarEvent) {
+        if (_state.value?.event?.id == event.id) return
+        guard { open(event) }
+    }
+
+    /** Closes the panel, asking first if the note has unsaved changes. */
+    fun close() {
+        if (_state.value == null) return
+        guard { _state.value = null }
+    }
+
+    /** Runs [action] at once, or after the user agreed to discard unsaved changes. */
+    fun guard(action: () -> Unit) {
+        if (_state.value?.isDirty == true) {
+            pendingAction = action
+            _confirmDiscard.value = true
+        } else {
+            action()
+        }
+    }
+
+    fun discardChanges() {
+        val action = pendingAction
+        dropConfirmation()
+        _state.update { it?.copy(draft = it.savedText, saveState = SaveState.Idle) }
+        action?.invoke()
+    }
+
+    fun keepEditing() = dropConfirmation()
+
+    fun updateDraft(text: String) {
+        _state.update { current ->
+            if (current == null || !current.notesAvailable) current else current.copy(draft = text.take(Note.MAX_LENGTH), saveState = SaveState.Idle)
+        }
+    }
+
+    fun save() {
+        val current = _state.value ?: return
+        if (current.canSave) write(current.event, current.draft)
+    }
+
+    /** Clears the stored note, whatever the draft says. */
+    fun delete() {
+        val current = _state.value ?: return
+        if (current.canDelete) write(current.event, "")
+    }
+
+    fun dismissSheetRecreated() {
+        _sheetRecreated.value = false
+    }
+
+    private fun open(event: CalendarEvent) {
+        val saved = savedText(event.id)
+        _state.value = EventPanelState(event, savedText = saved, draft = saved, notesAvailable = latestNotes !is NotesState.Unavailable)
+        scope.launch { reloadIfStale() }
+    }
+
+    private fun write(event: CalendarEvent, text: String) {
+        _state.update { if (it?.event?.id == event.id) it.copy(saveState = SaveState.Saving) else it }
+        scope.launch {
+            val accountId = accounts.state.value.activeAccountId
+            val outcome: SaveState = try {
+                checkNotNull(accountId) { "No active account" }
+                if (notes.save(accountId, event, text).createdNewSheet) _sheetRecreated.value = true
+                SaveState.Saved
+            } catch (e: GoogleApiException) {
+                logger.warn("Could not save the note", e)
+                SaveState.Failed(messageFor(e))
+            } catch (_: NotesUnavailableException) {
+                SaveState.Failed("The notes spreadsheet has an unexpected layout, so the note was not saved.")
+            } catch (_: IllegalStateException) {
+                SaveState.Failed("Sign in to save the note.")
+            }
+            val stored = if (text.isBlank()) "" else text
+            _state.update { current ->
+                when {
+                    current == null || current.event.id != event.id -> current
+                    outcome != SaveState.Saved -> current.copy(saveState = outcome)
+                    // Typing may have continued while the save was running; such a draft is kept.
+                    else -> current.copy(savedText = stored, draft = if (current.draft == text) stored else current.draft, saveState = outcome)
+                }
+            }
+        }
+    }
+
+    private fun onNotes(notesState: NotesState) {
+        latestNotes = notesState
+        _state.update { current ->
+            when {
+                current == null -> null
+                notesState is NotesState.Unavailable -> current.copy(notesAvailable = false)
+                notesState !is NotesState.Loaded || current.isSaving -> current.copy(notesAvailable = true)
+                else -> {
+                    val saved = notesState.notes[current.event.id]?.text.orEmpty()
+                    // An untouched editor follows the spreadsheet; a draft in progress is never replaced.
+                    current.copy(savedText = saved, draft = if (current.isDirty) current.draft else saved, notesAvailable = true)
+                }
+            }
+        }
+    }
+
+    /** Notes may have been edited on another device since they were read. */
+    private suspend fun reloadIfStale() {
+        val accountId = accounts.state.value.activeAccountId ?: return
+        val loaded = latestNotes as? NotesState.Loaded
+        if (loaded != null && clock.now() - loaded.loadedAt <= STALE_AFTER) return
+        try {
+            notes.load(accountId)
+        } catch (e: GoogleApiException) {
+            logger.warn("Could not re-read the notes", e)
+        }
+    }
+
+    private fun savedText(eventId: String): String = (latestNotes as? NotesState.Loaded)?.notes?.get(eventId)?.text.orEmpty()
+
+    private fun dropConfirmation() {
+        pendingAction = null
+        _confirmDiscard.value = false
+    }
+
+    private fun messageFor(failure: GoogleApiException): String = when (failure) {
+        is GoogleApiException.Offline -> "You appear to be offline. The note was not saved."
+        is GoogleApiException.Unauthorised -> "Sign in again to save the note."
+        is GoogleApiException.RateLimited -> "Google is limiting requests. Try again in a minute."
+        else -> "The note could not be saved. Try again."
+    }
+
+    companion object {
+        val STALE_AFTER = 1.minutes
+    }
+}
