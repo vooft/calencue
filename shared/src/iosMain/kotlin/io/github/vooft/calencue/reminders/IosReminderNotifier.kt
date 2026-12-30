@@ -35,7 +35,8 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
 
     override val isSupported: Boolean = true
     override val limitation: String =
-        "iOS decides how often CalenCue may check for changes in the background. Open the app now and then to keep reminders up to date."
+        "iOS decides how often CalenCue may check for changes in the background, and stops it when you swipe the app away in the " +
+            "app switcher. Open the app now and then to keep reminders up to date."
 
     override suspend fun requestPermission(): Boolean = suspendCancellableCoroutine { continuation ->
         center.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound) { granted, _ ->
