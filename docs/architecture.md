@@ -543,8 +543,11 @@ verified domain. That is outside v1.
 - A reminder can be out of date if the event or its note was changed on
   another device since the app last refreshed.
 - Tapping a reminder opens the app, not the event.
-- On Windows a reminder is shown through a temporary notification-area icon;
-  this path has not been tried on a real machine.
+- On desktop a reminder carries the app's name and icon only in the packaged
+  macOS app and on Windows, where the app keeps an icon in the menu bar or
+  notification area for that purpose. Started from Gradle on macOS it appears
+  under "Script Editor". The Windows and Linux paths have not been tried on a
+  real machine.
 
 ---
 

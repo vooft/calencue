@@ -3,12 +3,20 @@ package io.github.vooft.calencue
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.ApplicationScope
+import androidx.compose.ui.window.Notification
+import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.isTraySupported
+import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
 import io.github.vooft.calencue.di.initKoin
+import io.github.vooft.calencue.reminders.DesktopNotifications
 import java.awt.Dimension
 import org.jetbrains.skia.Image
 
@@ -19,6 +27,20 @@ private fun loadWindowIcon(): Painter? =
     Resources::class.java.getResourceAsStream("/icon.png")?.use { stream ->
         BitmapPainter(Image.makeFromEncoded(stream.readBytes()).toComposeImageBitmap())
     }
+
+/**
+ * An icon in the menu bar or notification area. It exists so that reminders are shown by the operating system
+ * under the app's own name and icon; a notification can only be sent through a tray icon.
+ */
+@Composable
+private fun ApplicationScope.ReminderTray(icon: Painter, onQuit: () -> Unit) {
+    val trayState = rememberTrayState()
+    DisposableEffect(trayState) {
+        DesktopNotifications.presenter = { title, text -> trayState.sendNotification(Notification(title, text)) }
+        onDispose { DesktopNotifications.presenter = null }
+    }
+    Tray(icon = icon, state = trayState, tooltip = "CalenCue", menu = { Item("Quit CalenCue", onClick = onQuit) })
+}
 
 fun main() {
     initKoin()
@@ -33,5 +55,6 @@ fun main() {
             window.minimumSize = Dimension(360, 480)
             App()
         }
+        if (windowIcon != null && isTraySupported && DesktopNotifications.prefersTray) ReminderTray(windowIcon, onQuit = ::exitApplication)
     }
 }
