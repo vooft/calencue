@@ -10,8 +10,9 @@ point into those documents.
 ## 1. Current State
 
 As of 2026-12-30 all thirteen phases are implemented in code. What remains is
-verification that cannot be automated: nothing has been run against a real
-Google account yet, because that needs the Google Cloud setup in Section 3.
+verification that cannot be automated. The project owner has signed in with a
+real Google account and used the app on desktop and on the iOS simulator; web,
+Android and a physical iOS device have not been tried yet.
 
 | Area | State |
 |---|---|
@@ -30,11 +31,9 @@ Not yet done:
 
 | Item | Why |
 |---|---|
-| Every "Manual check" in Section 4 | Needs OAuth clients and real accounts |
-| Phase 5, task 6: confirm the two narrow Calendar scopes are sufficient | Needs a real sign-in; the fallback is `calendar.readonly` |
+| The "Manual check" lists in Section 4 | Not worked through systematically on any platform; web and Android not started |
 | Phase 10, task 8: web hosting | Open question Q1 |
 | Phase 11, task 6: swipe between weeks on a phone | Deferred; the arrows and horizontal day scrolling work |
-| Phase 13, task 5: app icon | Open question Q3 |
 | Phase 13, task 6: desktop packaging check | Not run |
 
 Identifiers that the Google Cloud setup depends on:
@@ -613,18 +612,18 @@ In rough priority order; none is designed in detail yet.
 
 ## 7. Open Questions
 
-Deferred by the project owner on 2026-12-29. Neither blocks Phases 0 to 9.
+Deferred by the project owner on 2026-12-29. It does not block Phases 0 to 9.
 
 | # | Question | Needed by |
 |---|---|---|
 | Q1 | Where will the web app be hosted, and under which origin? | Phase 10, task 8; local development on `http://localhost:8080` works without it |
-| Q3 | App icon and visual identity | Phase 13, task 5 |
 
 Answered on 2026-12-29 and recorded in the decision log of `architecture.md`:
 
 | # | Question | Answer |
 |---|---|---|
 | Q2 | Which open-source licence? | MIT (D15) |
+| Q3 | App icon | Added on 2026-12-30: a calendar page with note lines and a folded corner, generated for every platform by `scripts/generate-icons.py` |
 | Q4 | Should declined events be hidden rather than struck through? | Hidden (D13) |
 | Q5 | Is an unencrypted refresh token in the desktop user profile acceptable for v1? | Yes (D14) |
 | Q6 | iOS on a physical device, or simulator only? | Simulator only for now (D16) |
