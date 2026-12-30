@@ -235,6 +235,10 @@ class PkceAuthenticatorTest : FunSpec({
         PkceAuthenticator.parseQuery("http://127.0.0.1:1/") shouldBe emptyMap()
     }
 
+    test("the iOS redirect scheme is the reversed client id") {
+        reversedClientIdScheme("123-abc.apps.googleusercontent.com") shouldBe "com.googleusercontent.apps.123-abc"
+    }
+
     test("required scopes are checked against the granted list") {
         GoogleScopes.missing(ALL_SCOPES) shouldBe emptySet()
         GoogleScopes.missing(null as String?) shouldBe GoogleScopes.required.toSet()

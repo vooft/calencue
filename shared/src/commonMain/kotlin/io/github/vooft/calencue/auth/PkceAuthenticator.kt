@@ -21,6 +21,12 @@ import kotlinx.serialization.Serializable
 /** A Google OAuth client for an installed app. Desktop clients also have a (non-confidential) secret. */
 data class OAuthClient(val clientId: String, val clientSecret: String? = null)
 
+/**
+ * The URL scheme Google assigns to an iOS OAuth client: its client id with the domain labels reversed,
+ * e.g. `123-abc.apps.googleusercontent.com` becomes `com.googleusercontent.apps.123-abc`.
+ */
+fun reversedClientIdScheme(clientId: String): String = clientId.split('.').reversed().joinToString(".")
+
 /** Where Google sent the browser after the consent screen. */
 data class AuthRedirect(val redirectUri: String, val url: String)
 
