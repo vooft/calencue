@@ -100,7 +100,7 @@ is no server, so reminders are local notifications:
 |---|---|
 | Android | Delivered when the app is closed too; the app refreshes them in the background about every fifteen minutes |
 | iOS | Delivered when the app is closed too; iOS decides how often the app may refresh them in the background |
-| Desktop | Only while the app is running |
+| Desktop | Only while the app is running. The packaged macOS app and the Windows app show a menu-bar or notification-area icon and send reminders under the app's own name; started from Gradle on macOS, reminders appear under "Script Editor" |
 | Web | Not available |
 
 The reminder logic is covered by tests. Delivery has been tried by the author

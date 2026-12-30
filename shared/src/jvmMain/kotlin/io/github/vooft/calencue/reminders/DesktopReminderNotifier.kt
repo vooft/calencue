@@ -20,6 +20,9 @@ import kotlinx.coroutines.launch
 /**
  * Shows reminders from a timer inside the app, so they appear only while the app is running.
  *
+ * A reminder goes to [DesktopNotifications.presenter] when the app has set one, and otherwise to `osascript` on
+ * macOS, `notify-send` on Linux and a short-lived notification-area icon on Windows.
+ *
  * @param show Puts a notification on screen; replaced in tests.
  */
 class DesktopReminderNotifier(
@@ -80,6 +83,29 @@ class DesktopReminderNotifier(
     }
 }
 
+/**
+ * Where the desktop app plugs in its own way of showing a notification: the Compose tray, which makes the
+ * operating system present it under the app's name and icon.
+ */
+object DesktopNotifications {
+    /** `null` while the app has no tray icon; reminders then go through the operating system's helper programs. */
+    @Volatile
+    var presenter: ((title: String, text: String) -> Unit)? = null
+
+    /**
+     * Whether a tray icon gives better notifications than the helper programs here. On macOS that needs the
+     * packaged app: started any other way, the system shows nothing for it. Windows has no helper program at all.
+     */
+    val prefersTray: Boolean
+        get() {
+            val os = System.getProperty("os.name").orEmpty().lowercase()
+            return when {
+                "mac" in os -> System.getProperty("jpackage.app-path") != null
+                else -> "win" in os
+            }
+        }
+}
+
 private const val APP_NAME = "CalenCue"
 private const val COMMAND_TIMEOUT_SECONDS = 10L
 private const val TRAY_ICON_LIFETIME_MS = 15_000L
@@ -97,6 +123,10 @@ private fun showInBackground(title: String, text: String, logger: Logger) {
 
 /** Hands the notification to the operating system. Titles are passed as arguments, never as part of a script. */
 private fun showSystemNotification(title: String, text: String, logger: Logger) {
+    DesktopNotifications.presenter?.let { present ->
+        present(title, text)
+        return
+    }
     val os = System.getProperty("os.name").orEmpty().lowercase()
     when {
         "mac" in os -> runCommand(

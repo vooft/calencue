@@ -1027,7 +1027,7 @@ context and a holder for the current activity.
 | Shell | Responsibilities |
 |---|---|
 | `androidApp` | `INTERNET` permission; `MainActivity` registers the activity-result launchers used by sign-in and by the notification permission, publishes itself to the activity holder, sets edge-to-edge content. The notification and exact-alarm permissions and the reminder receiver come from the manifest of `:shared` |
-| `desktopApp` | Window titled "CalenCue" with a sensible minimum size; remembers nothing else |
+| `desktopApp` | Window titled "CalenCue" with a sensible minimum size; remembers nothing else. In the packaged macOS app and on Windows, a tray icon with a "Quit CalenCue" item, through which reminders are shown |
 | `webApp` | Loads the Compose canvas; `index.html` title and favicon; Google Identity Services script is injected on demand by the authenticator |
 | `iosApp` | SwiftUI host for `MainViewController`; provides the presentation anchor for the authentication session; calls `registerReminderBackground()` from the `App` initialiser; `Info.plist` lists the background task identifier and the `fetch` background mode |
 
@@ -1082,6 +1082,6 @@ notifications are up to date, and does nothing while reminders are off.
 |---|---|
 | Android | `AndroidReminderNotifier`: 48 numbered alarm slots, exact where the system allows it; `ReminderReceiver` posts the notification on the "Event reminders" channel; `ReminderRefreshWorker` is the periodic WorkManager job. Alarms are lost when the device restarts and come back with the worker's next run |
 | iOS | `IosReminderNotifier`: `UNUserNotificationCenter` requests keyed by event id; `BGAppRefreshTaskRequest` for the next wake-up. `ReminderBackground.kt` registers the task handler and a delegate that lets reminders appear while the app is on screen |
-| Desktop | `DesktopReminderNotifier`: a coroutine that polls the wall clock, so that a reminder due during sleep is shown on wake-up unless the event has started. Shown with `osascript` on macOS, `notify-send` on Linux and a temporary tray icon on Windows; titles are passed as arguments, never as script text |
+| Desktop | `DesktopReminderNotifier`: a coroutine that polls the wall clock, so that a reminder due during sleep is shown on wake-up unless the event has started. In the packaged macOS app and on Windows the desktop shell adds a Compose `Tray` icon and reminders go through its `TrayState`, so the system shows them under the app's name and icon. Otherwise they are shown with `osascript` on macOS (under the name "Script Editor"; this is the case for `./gradlew :desktopApp:run`), `notify-send` on Linux and a temporary tray icon on Windows; titles are passed as arguments, never as script text |
 | Web | `NoReminderNotifier` |
 
