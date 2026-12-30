@@ -1,5 +1,9 @@
 TEAM_ID=
 
+// Machine-specific overrides, such as TEAM_ID for running on a device.
+// Copy Local.xcconfig.example to Local.xcconfig; that file is not committed.
+#include? "Local.xcconfig"
+
 PRODUCT_NAME=calencue
 PRODUCT_BUNDLE_IDENTIFIER=io.github.vooft.calencue.calencue$(TEAM_ID)
 
