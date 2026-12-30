@@ -720,7 +720,8 @@ AppRoot
 
 There is no navigation library. `AppRoot` switches on configuration and
 account state. `MainScreen` holds the selected event and dialog visibility.
-System back closes, in order: an open dialog, the event panel, the drawer.
+System back closes, in order: an open dialog, the drawer when it overlays the
+week view, the event panel.
 
 Width classes:
 
