@@ -179,6 +179,9 @@ class ReminderScheduler(
             .distinctBy { it.eventId }
             .sortedWith(compareBy<Reminder> { it.fireAt }.thenBy { it.eventId })
             .take(MAX_REMINDERS)
+        // Counts and times only: titles stay out of the log.
+        val next = reminders.firstOrNull()?.let { ", the next in ${(it.fireAt - now).inWholeMinutes} min" }.orEmpty()
+        logger.info("Reminders: ${reminders.size} scheduled$next")
         notifier.replaceAll(reminders)
     }
 

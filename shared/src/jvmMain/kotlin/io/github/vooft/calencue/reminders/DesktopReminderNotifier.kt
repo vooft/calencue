@@ -124,12 +124,15 @@ private fun showInBackground(title: String, text: String, logger: Logger) {
 /** Hands the notification to the operating system. Titles are passed as arguments, never as part of a script. */
 private fun showSystemNotification(title: String, text: String, logger: Logger) {
     DesktopNotifications.presenter?.let { present ->
+        logger.info("Showing a reminder through the tray icon")
         present(title, text)
         return
     }
     val os = System.getProperty("os.name").orEmpty().lowercase()
+    logger.info("Showing a reminder through the system's helper program")
     when {
         "mac" in os -> runCommand(
+            logger,
             "osascript",
             "-e", "on run argv",
             "-e", "display notification (item 2 of argv) with title (item 1 of argv)",
@@ -137,17 +140,22 @@ private fun showSystemNotification(title: String, text: String, logger: Logger) 
             "--", title, text,
         )
         "win" in os -> showTrayMessage(title, text, logger)
-        else -> runCommand("notify-send", "--app-name=$APP_NAME", "--", title, text)
+        else -> runCommand(logger, "notify-send", "--app-name=$APP_NAME", "--", title, text)
     }
 }
 
-private fun runCommand(vararg command: String) {
+private fun runCommand(logger: Logger, vararg command: String) {
     val process = ProcessBuilder(*command)
         .redirectOutput(ProcessBuilder.Redirect.DISCARD)
         .redirectError(ProcessBuilder.Redirect.DISCARD)
         .start()
     process.outputStream.close()
-    if (!process.waitFor(COMMAND_TIMEOUT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly()
+    if (!process.waitFor(COMMAND_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+        process.destroyForcibly()
+        logger.warn("The notification helper did not finish in time")
+    } else if (process.exitValue() != 0) {
+        logger.warn("The notification helper failed with exit code ${process.exitValue()}")
+    }
 }
 
 /** Windows shows a balloon only for an icon in the notification area, so one is added for the length of the message. */
