@@ -623,7 +623,7 @@ Answered on 2026-12-29 and recorded in the decision log of `architecture.md`:
 | # | Question | Answer |
 |---|---|---|
 | Q2 | Which open-source licence? | MIT (D15) |
-| Q3 | App icon | Added on 2026-12-30: a calendar page with note lines and a folded corner, generated for every platform by `scripts/generate-icons.py` |
+| Q3 | App icon | Added on 2026-12-30: a desk calendar with three sticky notes (`docs/icon/icon.svg`), generated for every platform by `scripts/generate-icons.py` |
 | Q4 | Should declined events be hidden rather than struck through? | Hidden (D13) |
 | Q5 | Is an unencrypted refresh token in the desktop user profile acceptable for v1? | Yes (D14) |
 | Q6 | iOS on a physical device, or simulator only? | Simulator only for now (D16) |

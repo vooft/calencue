@@ -1,103 +1,111 @@
 #!/usr/bin/env python3
-"""Generates the CalenCue app icon for every platform from one description.
+"""Generates the CalenCue app icon for every platform from docs/icon/icon.svg.
 
-The icon is a calendar page with note lines and a folded corner. Run from the repository root:
+Run from the repository root:
 
     python3 scripts/generate-icons.py
 
-Needs ImageMagick (`magick`) for PNG and ICO files and, on macOS, `iconutil` for the ICNS file.
-The SVG sources are written to docs/icon/ and are the files to look at when changing the design.
+The artwork uses SVG filters, so it is rendered by a real browser engine: Google Chrome or Chromium in
+headless mode (set the CHROME environment variable if it is not found). ImageMagick (`magick`) cuts and
+scales the result, and on macOS `iconutil` builds the ICNS file.
 """
 
+import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SIZE = 1024
+MASTER = ROOT / "docs" / "icon" / "icon.svg"
 
-BACKGROUND_TOP = "#2F80F2"
-BACKGROUND_BOTTOM = "#1553B8"
-PAGE = "#FFFFFF"
-HEADER = "#174EA6"
-LINE = "#C3D3F2"
-FOLD = "#FBBC2A"
+# The background of the artwork: a radial gradient that covers the whole square.
+BACKGROUND_RECT = '<rect width="1254" height="1254" fill="url(#coral)"/>'
+BACKGROUND_CENTRE = "#ff6560"
+BACKGROUND_EDGE = "#fa494a"
+
+# Everything is rendered once at this size and scaled down from it.
+RENDER = 2048
+
+# How large the calendar is drawn on backgrounds that crop the corners of the square.
+ADAPTIVE_SCALE = 0.62  # Android adaptive icon: only the central 66 of 108 dp is always visible.
+ROUND_SCALE = 0.76  # Android round icon for API 24 and 25.
+CORNER_RADIUS = 0.2237  # Rounded tile, as a fraction of its width.
+MACOS_TILE = 824 / 1024  # macOS icons sit on an inset tile.
 
 
-def rounded_rect(x, y, width, height, radius):
-    """Path data of a rectangle with rounded corners."""
-    r = radius
-    return (
-        f"M{x + r},{y} H{x + width - r} A{r},{r} 0 0 1 {x + width},{y + r} "
-        f"V{y + height - r} A{r},{r} 0 0 1 {x + width - r},{y + height} "
-        f"H{x + r} A{r},{r} 0 0 1 {x},{y + height - r} "
-        f"V{y + r} A{r},{r} 0 0 1 {x + r},{y} Z"
+def find_chrome():
+    candidates = [
+        os.environ.get("CHROME"),
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
+    ]
+    for candidate in candidates:
+        if candidate and pathlib.Path(candidate).exists():
+            return candidate
+    raise SystemExit("Google Chrome or Chromium is required; set CHROME to its executable.")
+
+
+def render(chrome, svg_text, target):
+    """Renders SVG text to a RENDER x RENDER PNG with a transparent page background."""
+    sized, count = re.subn(r'width="1254" height="1254" viewBox', f'width="{RENDER}" height="{RENDER}" viewBox', svg_text, count=1)
+    if count != 1:
+        raise SystemExit(f"{MASTER} no longer has the expected size attributes.")
+    source = target.with_suffix(".svg")
+    source.write_text(sized)
+    subprocess.run(
+        [
+            chrome,
+            "--headless",
+            "--disable-gpu",
+            "--hide-scrollbars",
+            f"--window-size={RENDER},{RENDER}",
+            "--default-background-color=00000000",
+            f"--screenshot={target}",
+            source.as_uri(),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    if not target.exists():
+        raise SystemExit(f"The browser did not write {target.name}.")
+
+
+def magick(*arguments):
+    subprocess.run(["magick", *map(str, arguments)], check=True)
+
+
+def scaled(source, target, size, opaque=False):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if opaque:
+        magick(source, "-resize", f"{size}x{size}", "-background", BACKGROUND_EDGE, "-alpha", "remove", "-alpha", "off", "-strip", f"PNG24:{target}")
+    else:
+        magick(source, "-resize", f"{size}x{size}", "-strip", f"PNG32:{target}")
+
+
+def masked(source, target, shape):
+    """Keeps the part of `source` inside a rounded square or a circle."""
+    last = RENDER - 1
+    if shape == "rounded":
+        radius = round(RENDER * CORNER_RADIUS)
+        drawing = f"roundrectangle 0,0 {last},{last} {radius},{radius}"
+    else:
+        drawing = f"circle {RENDER / 2},{RENDER / 2} {RENDER / 2},0"
+    magick(
+        source, "-alpha", "set",
+        "(", "-size", f"{RENDER}x{RENDER}", "xc:none", "-fill", "white", "-draw", drawing, ")",
+        "-compose", "DstIn", "-composite", target,
     )
 
 
-# The glyph as (path data, colour) pairs in a 1024 box. It stays inside the central 61 %,
-# which is the part of an Android adaptive icon that is never cropped.
-GLYPH = [
-    # Page with its bottom-right corner cut off.
-    ("M324,272 H700 A72,72 0 0 1 772,344 V652 L632,792 H324 A72,72 0 0 1 252,720 V344 A72,72 0 0 1 324,272 Z", PAGE),
-    # Header band.
-    ("M252,400 V344 A72,72 0 0 1 324,272 H700 A72,72 0 0 1 772,344 V400 Z", HEADER),
-    # Binding rings.
-    (rounded_rect(374, 226, 44, 108, 22), PAGE),
-    (rounded_rect(606, 226, 44, 108, 22), PAGE),
-    # Note lines.
-    (rounded_rect(332, 468, 360, 36, 18), LINE),
-    (rounded_rect(332, 544, 360, 36, 18), LINE),
-    (rounded_rect(332, 620, 220, 36, 18), LINE),
-    # Folded corner.
-    ("M632,792 V700 A48,48 0 0 1 680,652 H772 Z", FOLD),
-]
-
-
-def svg(shape):
-    """The icon as SVG. `shape` is the outline of the background."""
-    background = {
-        # Full bleed; iOS and Android cut the shape themselves.
-        "square": f'<rect width="{SIZE}" height="{SIZE}" fill="url(#bg)"/>',
-        "rounded": f'<rect width="{SIZE}" height="{SIZE}" rx="228" fill="url(#bg)"/>',
-        "circle": f'<circle cx="512" cy="512" r="512" fill="url(#bg)"/>',
-        # macOS icons sit on an 824 px tile inside the 1024 px canvas.
-        "macos": '<rect x="100" y="100" width="824" height="824" rx="184" fill="url(#bg)"/>',
-    }[shape]
-    # The glyph is drawn slightly smaller on the inset macOS tile and in the circle.
-    scale = {"square": 1.0, "rounded": 1.08, "circle": 0.9, "macos": 0.88}[shape]
-    offset = SIZE * (1 - scale) / 2
-    paths = "\n".join(f'    <path d="{data}" fill="{colour}"/>' for data, colour in GLYPH)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="{BACKGROUND_TOP}"/>
-      <stop offset="1" stop-color="{BACKGROUND_BOTTOM}"/>
-    </linearGradient>
-  </defs>
-  {background}
-  <g transform="translate({offset:g} {offset:g}) scale({scale:g})">
-{paths}
-  </g>
-</svg>
-"""
-
-
-def android_foreground():
-    paths = "\n".join(
-        f'    <path\n        android:fillColor="{colour}"\n        android:pathData="{data}" />' for data, colour in GLYPH
-    )
-    return f"""<?xml version="1.0" encoding="utf-8"?>
-<!-- Generated by scripts/generate-icons.py. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="{SIZE}"
-    android:viewportHeight="{SIZE}">
-{paths}
-</vector>
-"""
+def placed(source, target, scale, background=None):
+    """Draws `source` at `scale` in the middle of a RENDER x RENDER canvas, transparent unless `background` is given."""
+    canvas = [background] if background else ["-size", f"{RENDER}x{RENDER}", "xc:none"]
+    magick(*canvas, "(", source, "-resize", f"{scale * 100}%", ")", "-gravity", "center", "-compose", "Over", "-composite", target)
 
 
 def android_background():
@@ -112,16 +120,15 @@ def android_background():
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endX="54"
-                android:endY="108"
-                android:startX="54"
-                android:startY="0"
-                android:type="linear">
+                android:centerX="54"
+                android:centerY="41"
+                android:gradientRadius="86.4"
+                android:type="radial">
                 <item
-                    android:color="{BACKGROUND_TOP}"
+                    android:color="{BACKGROUND_CENTRE}"
                     android:offset="0" />
                 <item
-                    android:color="{BACKGROUND_BOTTOM}"
+                    android:color="{BACKGROUND_EDGE}"
                     android:offset="1" />
             </gradient>
         </aapt:attr>
@@ -130,69 +137,94 @@ def android_background():
 """
 
 
-def write(path, text):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
-
-
-def png(source, target, size, opaque=False):
-    """Renders the SVG at `source` to a square PNG. Rendered large first, then scaled down, for clean edges."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    command = ["magick", "-background", "none", "-density", "288", str(source), "-resize", f"{size}x{size}"]
-    if opaque:
-        command += ["-background", BACKGROUND_BOTTOM, "-alpha", "remove", "-alpha", "off"]
-    subprocess.run(command + ["-strip", f"PNG32:{target}" if not opaque else f"PNG24:{target}"], check=True)
+def favicon(master):
+    """The artwork clipped to a rounded tile, as a standalone SVG."""
+    radius = round(1254 * CORNER_RADIUS)
+    marker = "  </defs>\n\n  " + BACKGROUND_RECT
+    if master.count(marker) != 1:
+        raise SystemExit(f"{MASTER} no longer has the expected structure.")
+    clip = f'    <clipPath id="tile"><rect width="1254" height="1254" rx="{radius}"/></clipPath>\n  </defs>\n\n  <g clip-path="url(#tile)">\n  {BACKGROUND_RECT}'
+    text = master.replace(marker, clip, 1)
+    position = text.rindex("</svg>")
+    return text[:position] + "</g>\n</svg>\n"
 
 
 def main():
     if shutil.which("magick") is None:
         raise SystemExit("ImageMagick is required: the `magick` command was not found.")
+    chrome = find_chrome()
+    master = MASTER.read_text()
+    if master.count(BACKGROUND_RECT) != 1:
+        raise SystemExit(f"{MASTER} no longer contains the expected background rectangle.")
 
-    sources = ROOT / "docs" / "icon"
-    for shape in ("square", "rounded", "circle", "macos"):
-        write(sources / f"icon-{shape}.svg", svg(shape))
-    square, rounded, circle, macos = (sources / f"icon-{shape}.svg" for shape in ("square", "rounded", "circle", "macos"))
-
-    # Android: a vector adaptive icon, plus bitmaps for API 24 and 25.
-    res = ROOT / "androidApp" / "src" / "main" / "res"
-    write(res / "drawable-v24" / "ic_launcher_foreground.xml", android_foreground())
-    write(res / "drawable" / "ic_launcher_background.xml", android_background())
-    for density, size in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
-        png(rounded, res / f"mipmap-{density}" / "ic_launcher.png", size)
-        png(circle, res / f"mipmap-{density}" / "ic_launcher_round.png", size)
-
-    # iOS: one opaque 1024 px image; the system rounds the corners.
-    png(square, ROOT / "iosApp" / "iosApp" / "Assets.xcassets" / "AppIcon.appiconset" / "app-icon-1024.png", SIZE, opaque=True)
-
-    # Web: a vector favicon with bitmap fallbacks.
-    web = ROOT / "webApp" / "src" / "webMain" / "resources"
-    write(web / "favicon.svg", svg("rounded"))
-    png(rounded, web / "favicon-32.png", 32)
-    png(square, web / "apple-touch-icon.png", 180, opaque=True)
-
-    # Desktop: the window icon and the installer icons.
-    desktop = ROOT / "desktopApp"
-    png(rounded, desktop / "src" / "main" / "resources" / "icon.png", 256)
-    png(rounded, desktop / "icons" / "icon.png", 512)
     with tempfile.TemporaryDirectory() as temporary:
         work = pathlib.Path(temporary)
+
+        # Three renders: the whole icon, the calendar alone, and the background alone.
+        full, art, background = work / "full.png", work / "art.png", work / "background.png"
+        render(chrome, master, full)
+        render(chrome, master.replace(BACKGROUND_RECT, ""), art)
+        defs_end = master.index("</defs>") + len("</defs>")
+        render(chrome, master[:defs_end] + "\n  " + BACKGROUND_RECT + "\n</svg>\n", background)
+
+        rounded, circle, macos, adaptive = (work / f"{name}.png" for name in ("rounded", "circle", "macos", "adaptive"))
+        masked(full, rounded, "rounded")
+        round_source = work / "round-source.png"
+        placed(art, round_source, ROUND_SCALE, background)
+        masked(round_source, circle, "circle")
+        placed(rounded, macos, MACOS_TILE)
+        placed(art, adaptive, ADAPTIVE_SCALE)
+
+        # Android: an adaptive icon (bitmap foreground on a vector background), plus bitmaps for API 24 and 25.
+        res = ROOT / "androidApp" / "src" / "main" / "res"
+        (res / "drawable" / "ic_launcher_background.xml").write_text(android_background())
+        for density, factor in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)):
+            scaled(rounded, res / f"mipmap-{density}" / "ic_launcher.png", round(48 * factor))
+            scaled(circle, res / f"mipmap-{density}" / "ic_launcher_round.png", round(48 * factor))
+            scaled(adaptive, res / f"mipmap-{density}" / "ic_launcher_foreground.png", round(108 * factor))
+
+        # iOS: one opaque 1024 px image; the system rounds the corners.
+        scaled(full, ROOT / "iosApp" / "iosApp" / "Assets.xcassets" / "AppIcon.appiconset" / "app-icon-1024.png", 1024, opaque=True)
+
+        # Web: a vector favicon with bitmap fallbacks.
+        web = ROOT / "webApp" / "src" / "webMain" / "resources"
+        (web / "favicon.svg").write_text(favicon(master))
+        scaled(rounded, web / "favicon-32.png", 32)
+        scaled(full, web / "apple-touch-icon.png", 180, opaque=True)
+
+        # Desktop: the window icon and the installer icons.
+        desktop = ROOT / "desktopApp"
+        scaled(rounded, desktop / "src" / "main" / "resources" / "icon.png", 256)
+        scaled(rounded, desktop / "icons" / "icon.png", 512)
         ico_sizes = (16, 24, 32, 48, 64, 128, 256)
         for size in ico_sizes:
-            png(rounded, work / f"ico-{size}.png", size)
-        subprocess.run(
-            ["magick", *(str(work / f"ico-{size}.png") for size in ico_sizes), str(desktop / "icons" / "icon.ico")],
-            check=True,
-        )
+            scaled(rounded, work / f"ico-{size}.png", size)
+        magick(*(work / f"ico-{size}.png" for size in ico_sizes), desktop / "icons" / "icon.ico")
         if shutil.which("iconutil") is not None:
             iconset = work / "icon.iconset"
             for size in (16, 32, 128, 256, 512):
-                png(macos, iconset / f"icon_{size}x{size}.png", size)
-                png(macos, iconset / f"icon_{size}x{size}@2x.png", size * 2)
+                scaled(macos, iconset / f"icon_{size}x{size}.png", size)
+                scaled(macos, iconset / f"icon_{size}x{size}@2x.png", size * 2)
             subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(desktop / "icons" / "icon.icns")], check=True)
         else:
             print("iconutil not found: desktopApp/icons/icon.icns was not regenerated.")
 
-    print("Icons generated.")
+        # A contact sheet in the ignored build folder, for a quick look at the result:
+        # rounded tile, round Android icon, macOS icon, Android adaptive layers.
+        preview = ROOT / "build" / "icon-preview.png"
+        preview.parent.mkdir(exist_ok=True)
+        adaptive_preview = work / "adaptive-preview.png"
+        magick(background, adaptive, "-composite", adaptive_preview)
+        magick(
+            "-size", "1700x460", "xc:#808080",
+            "(", rounded, "-resize", "380x380", ")", "-geometry", "+40+40", "-composite",
+            "(", circle, "-resize", "380x380", ")", "-geometry", "+450+40", "-composite",
+            "(", macos, "-resize", "380x380", ")", "-geometry", "+860+40", "-composite",
+            "(", adaptive_preview, "-resize", "380x380", ")", "-geometry", "+1270+40", "-composite",
+            preview,
+        )
+
+    print(f"Icons generated. Preview: {preview}")
 
 
 if __name__ == "__main__":
