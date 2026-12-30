@@ -10,7 +10,8 @@ object PrintLogger : Logger {
     override fun info(message: String) = println("[calencue] $message")
 
     override fun warn(message: String, cause: Throwable?) {
-        val suffix = cause?.let { " (${it::class.simpleName}: ${it.message})" }.orEmpty()
+        // Only the type: a message can quote a response body, and those may contain tokens or note text.
+        val suffix = cause?.let { " (${it::class.simpleName})" }.orEmpty()
         println("[calencue] WARN $message$suffix")
     }
 }

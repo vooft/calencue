@@ -93,16 +93,16 @@ class PkceAuthenticatorTest : FunSpec({
         parameters["code_challenge"] shouldBe PkceAuthenticator.base64Url(FakeCrypto.sha256(expectedVerifier.encodeToByteArray()))
         parameters["state"] shouldBe expectedState
         parameters["access_type"] shouldBe "offline"
-        parameters["prompt"] shouldBe "select_account"
+        parameters["prompt"] shouldBe "consent select_account"
         parameters["login_hint"] shouldBe null
     }
 
-    test("re-authorising passes a login hint instead of the account chooser") {
+    test("re-authorising passes a login hint and skips the account chooser") {
         val harness = Harness({ null }) { respondJson("{}") }
         harness.authenticator.signIn(loginHint = "me@example.com")
         val parameters = checkNotNull(harness.authUrl).parameters
         parameters["login_hint"] shouldBe "me@example.com"
-        parameters["prompt"] shouldBe null
+        parameters["prompt"] shouldBe "consent"
     }
 
     test("successful sign-in exchanges the code and stores the tokens") {

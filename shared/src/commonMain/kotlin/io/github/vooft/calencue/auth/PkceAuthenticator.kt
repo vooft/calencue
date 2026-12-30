@@ -200,7 +200,9 @@ class PkceAuthenticator(
             parameters.append("code_challenge_method", "S256")
             parameters.append("state", state)
             parameters.append("access_type", "offline")
-            if (loginHint == null) parameters.append("prompt", "select_account") else parameters.append("login_hint", loginHint)
+            // Google only returns a refresh token when the consent screen is shown, so it is always requested.
+            parameters.append("prompt", if (loginHint == null) "consent select_account" else "consent")
+            loginHint?.let { parameters.append("login_hint", it) }
         }.buildString()
 
     private suspend fun errorCode(response: HttpResponse): String =

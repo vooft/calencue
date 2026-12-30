@@ -7,6 +7,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpMethod
 import io.ktor.serialization.kotlinx.json.json
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.json.Json
 
 /** JSON configuration shared by API clients and settings. */
@@ -36,7 +37,7 @@ fun createHttpClient(engine: HttpClientEngine, json: Json = AppJson, retryBaseDe
             maxRetries = MAX_RETRIES
             retryIf { _, response -> response.status.value in RETRIED_STATUSES }
             // Only requests that are safe to repeat are retried after a transport failure.
-            retryOnExceptionIf { request, _ -> request.method == HttpMethod.Get }
+            retryOnExceptionIf { request, cause -> request.method == HttpMethod.Get && cause !is CancellationException }
             if (retryBaseDelayMs <= 0) {
                 delayMillis { 0 }
             } else {
