@@ -42,32 +42,32 @@ fun TopBar(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val compact = maxWidth < 600.dp
         Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onMenu) { Icon(AppIcons.Menu, contentDescription = "Calendars and accounts") }
-            if (compact) {
-                TextButton(onClick = onToday, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Today") }
-            } else {
-                OutlinedButton(onClick = onToday, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Today") }
+            Row(
+                modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onMenu) { Icon(AppIcons.Menu, contentDescription = "Calendars and accounts") }
+                if (compact) {
+                    TextButton(onClick = onToday, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Today") }
+                } else {
+                    OutlinedButton(onClick = onToday, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Today") }
+                }
+                IconButton(onClick = onPrevious) { Icon(AppIcons.ChevronLeft, contentDescription = "Previous week") }
+                IconButton(onClick = onNext) { Icon(AppIcons.ChevronRight, contentDescription = "Next week") }
+                Text(
+                    text = title,
+                    style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(horizontal = if (compact) 2.dp else 8.dp),
+                )
+                IconButton(onClick = onRefresh) { Icon(AppIcons.Refresh, contentDescription = "Refresh") }
+                account()
+                Spacer(Modifier.width(4.dp))
             }
-            IconButton(onClick = onPrevious) { Icon(AppIcons.ChevronLeft, contentDescription = "Previous week") }
-            IconButton(onClick = onNext) { Icon(AppIcons.ChevronRight, contentDescription = "Next week") }
-            Text(
-                text = title,
-                style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = if (compact) 2.dp else 8.dp),
-            )
-            IconButton(onClick = onRefresh) { Icon(AppIcons.Refresh, contentDescription = "Refresh") }
-            account()
-            Spacer(Modifier.width(4.dp))
-        }
-        Box(Modifier.fillMaxWidth().height(2.dp)) {
-            if (isLoading) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
-        }
+            Box(Modifier.fillMaxWidth().height(2.dp)) {
+                if (isLoading) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+            }
         }
     }
 }

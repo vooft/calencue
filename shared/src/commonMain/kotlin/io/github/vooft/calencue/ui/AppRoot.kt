@@ -1,15 +1,17 @@
 package io.github.vooft.calencue.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.vooft.calencue.config.RequiredConfig
+import io.github.vooft.calencue.refresh.RefreshCoordinator
+import io.github.vooft.calencue.state.AccountsViewModel
 import org.koin.compose.koinInject
 
 /** Top-level switch between the not-configured, signed-out and main states. */
@@ -19,10 +21,26 @@ fun AppRoot() {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (!config.isComplete) {
             NotConfiguredScreen(config)
+            return@Surface
+        }
+        val accounts = koinInject<AccountsViewModel>()
+        val accountsState by accounts.accountsState.collectAsState()
+        if (accountsState.accounts.isEmpty()) {
+            val signIn by accounts.signIn.collectAsState()
+            SignInScreen(signIn, onSignIn = accounts::addAccount, onCancel = accounts::cancelSignIn)
         } else {
-            Box(Modifier.fillMaxSize().safeContentPadding(), contentAlignment = Alignment.Center) {
-                Text("CalenCue")
-            }
+            val coordinator = koinInject<RefreshCoordinator>()
+            LifecycleEventEffect(Lifecycle.Event.ON_START) { coordinator.onForeground() }
+            LifecycleEventEffect(Lifecycle.Event.ON_STOP) { coordinator.onBackground() }
+            MainScreen(
+                weekViewModel = koinInject(),
+                panelViewModel = koinInject(),
+                accountsViewModel = accounts,
+                settings = koinInject(),
+                notesLoadFailed = coordinator.notesLoadFailed,
+                clock = koinInject(),
+                zone = koinInject(),
+            )
         }
     }
 }
