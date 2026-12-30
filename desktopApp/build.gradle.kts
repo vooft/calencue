@@ -19,6 +19,13 @@ compose.desktop {
     application {
         mainClass = "io.github.vooft.calencue.MainKt"
 
+        // Keep little unused heap: after a garbage collection the JVM returns memory to the system until at most
+        // 20 % of the heap is free, instead of the default 70 %. The minimum must not be above the maximum.
+        // The serial collector has almost no bookkeeping memory of its own, and its pauses do not matter for a heap
+        // of this size. It commits the whole initial heap at once, by default 1/64 of the machine's memory, so the
+        // heap starts small and grows as needed.
+        jvmArgs += listOf("-XX:+UseSerialGC", "-Xms16m", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=20")
+
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "CalenCue"
