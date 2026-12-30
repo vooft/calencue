@@ -1,0 +1,59 @@
+package io.github.vooft.calencue.settings
+
+import com.russhwolf.settings.MapSettings
+import io.github.vooft.calencue.domain.Account
+import io.github.vooft.calencue.domain.TimeFormat
+import io.github.vooft.calencue.google.AppJson
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import kotlinx.datetime.DayOfWeek
+
+class AppSettingsTest : FunSpec({
+    test("defaults") {
+        val settings = AppSettings(MapSettings(), AppJson)
+        settings.weekStart.value shouldBe DayOfWeek.MONDAY
+        settings.timeFormat.value shouldBe TimeFormat.H24
+        settings.theme.value shouldBe ThemeMode.SYSTEM
+        settings.accounts shouldBe emptyList()
+        settings.activeAccountId shouldBe null
+        settings.calendarVisibility("a") shouldBe emptyMap()
+    }
+
+    test("values survive a new instance over the same storage") {
+        val storage = MapSettings()
+        AppSettings(storage, AppJson).apply {
+            setWeekStart(DayOfWeek.SUNDAY)
+            setTimeFormat(TimeFormat.H12)
+            setTheme(ThemeMode.DARK)
+            accounts = listOf(Account("1", "a@example.com", "A", null))
+            activeAccountId = "1"
+            setCalendarVisibility("1", mapOf("cal" to false))
+        }
+        val reloaded = AppSettings(storage, AppJson)
+        reloaded.weekStart.value shouldBe DayOfWeek.SUNDAY
+        reloaded.timeFormat.value shouldBe TimeFormat.H12
+        reloaded.theme.value shouldBe ThemeMode.DARK
+        reloaded.accounts shouldBe listOf(Account("1", "a@example.com", "A", null))
+        reloaded.activeAccountId shouldBe "1"
+        reloaded.calendarVisibility("1") shouldBe mapOf("cal" to false)
+    }
+
+    test("clearing an account removes its visibility choices only") {
+        val settings = AppSettings(MapSettings(), AppJson)
+        settings.setCalendarVisibility("1", mapOf("cal" to false))
+        settings.setCalendarVisibility("2", mapOf("cal" to true))
+        settings.clearAccount("1")
+        settings.calendarVisibility("1") shouldBe emptyMap()
+        settings.calendarVisibility("2") shouldBe mapOf("cal" to true)
+    }
+
+    test("unsupported week start is rejected and corrupt values fall back to defaults") {
+        val storage = MapSettings("weekStart" to "FRIDAY", "timeFormat" to "nonsense", "accounts" to "{broken")
+        val settings = AppSettings(storage, AppJson)
+        settings.weekStart.value shouldBe DayOfWeek.MONDAY
+        settings.timeFormat.value shouldBe TimeFormat.H24
+        settings.accounts shouldBe emptyList()
+        shouldThrow<IllegalArgumentException> { settings.setWeekStart(DayOfWeek.FRIDAY) }
+    }
+})
