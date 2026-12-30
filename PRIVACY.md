@@ -22,7 +22,7 @@ in your Drive other than the ones it created.
 | Notes | A Google Sheet named "CalenCue notes" in your own Google Drive, one per account |
 | Calendar events | In memory only, while the app is open. If you turn on reminders, see below |
 | Preferences (week start, time format, theme, reminder settings, shown calendars, signed-in accounts) | The platform's app preferences on your device |
-| Sign-in tokens | Desktop: the Java user preferences of your OS account, not encrypted. iOS: the Keychain. Android: held by Google Play services, not by the app. Web: the browser's local storage, valid for about an hour |
+| Sign-in tokens | Desktop: the Java user preferences of your OS account, not encrypted. iOS: the Keychain, on this device only, readable by the app also while the phone is locked so that reminders can be refreshed in the background. Android: held by Google Play services, not by the app. Web: the browser's local storage, valid for about an hour |
 
 Alongside each note the spreadsheet row holds the event's start, title, id and
 calendar id, so that the sheet is readable on its own.
