@@ -3,6 +3,7 @@ package io.github.vooft.calencue.reminders
 import io.github.vooft.calencue.auth.AccountManager
 import io.github.vooft.calencue.calendar.CalendarRepository
 import io.github.vooft.calencue.domain.CalendarEvent
+import io.github.vooft.calencue.domain.EventTime
 import io.github.vooft.calencue.google.GoogleApiException
 import io.github.vooft.calencue.notes.NotesState
 import io.github.vooft.calencue.notes.NotesStore
@@ -157,14 +158,30 @@ class ReminderScheduler(
     private suspend fun loadUpcoming(accountId: String, now: Instant): List<CalendarEvent> = coroutineScope {
         notes.load(accountId)
         // Without notes there is nothing to remind of, and no reason to ask Google Calendar.
-        if (notedIds(notes.state(accountId).value).isEmpty()) return@coroutineScope emptyList()
+        val noted = notedIds(notes.state(accountId).value)
+        if (noted.isEmpty()) {
+            logger.info("Reminders: an account has no notes (${notes.state(accountId).value::class.simpleName})")
+            return@coroutineScope emptyList()
+        }
 
         val overrides = settings.calendarVisibility(accountId)
         val visible = calendars.calendars(accountId).filter { overrides[it.id] ?: it.visibleByDefault }
         val semaphore = Semaphore(MAX_PARALLEL_REQUESTS)
-        visible.map { calendar ->
+        val events = visible.map { calendar ->
             async { semaphore.withPermit { calendars.events(accountId, calendar, now, now + HORIZON) } }
         }.awaitAll().flatten()
+        // Counts and minutes only: titles and note text stay out of the log.
+        val starts = events.filter { it.id in noted }.distinctBy { it.id }.joinToString { event ->
+            when (val time = event.time) {
+                is EventTime.Timed -> "in ${(time.start - now).inWholeMinutes} min"
+                is EventTime.AllDay -> "all day"
+            }
+        }
+        logger.info(
+            "Reminders: an account has ${noted.size} notes, ${visible.size} shown calendars and ${events.size} events ahead; " +
+                "those with a note start: ${starts.ifEmpty { "none" }}",
+        )
+        events
     }
 
     private suspend fun apply() {

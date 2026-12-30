@@ -9,6 +9,7 @@ import javax.imageio.ImageIO
 import kotlin.concurrent.thread
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -104,6 +105,26 @@ object DesktopNotifications {
                 else -> "win" in os
             }
         }
+}
+
+/**
+ * Sends one made-up reminder through the real desktop path a few seconds from now, to check that the operating
+ * system shows it. Uses its own notifier, so the app's real reminders are not touched and no event is needed.
+ */
+suspend fun sendTestReminder(clock: Clock, logger: Logger, after: Duration = 5.seconds) {
+    val now = clock.now()
+    logger.info("Test reminder: due in ${after.inWholeSeconds} s")
+    DesktopReminderNotifier(clock, logger).replaceAll(
+        listOf(
+            Reminder(
+                eventId = "test-reminder",
+                title = "CalenCue test reminder",
+                text = "Starts in 10 minutes · You have a note",
+                fireAt = now + after,
+                eventStart = now + after + 10.minutes,
+            ),
+        ),
+    )
 }
 
 private const val APP_NAME = "CalenCue"
