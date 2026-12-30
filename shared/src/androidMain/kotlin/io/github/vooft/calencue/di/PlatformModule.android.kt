@@ -21,7 +21,7 @@ actual val platformModule: Module = module {
     single<Settings>(PreferencesSettings) {
         SharedPreferencesSettings(AndroidApp.context.getSharedPreferences("calencue", Context.MODE_PRIVATE))
     }
-    single<ReminderNotifier> { AndroidReminderNotifier(AndroidApp.context, AndroidApp.notificationPermissionLauncher, get()) }
+    single<ReminderNotifier> { AndroidReminderNotifier(AndroidApp.context, AndroidApp.notificationPermissionLauncher, get(), get()) }
     single<GoogleAuthenticator> {
         PlayServicesAuthenticator(AndroidApp.context, AndroidApp.resolutionLauncher, get(), get(), get())
     }

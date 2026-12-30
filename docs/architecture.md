@@ -416,8 +416,10 @@ not sent late.
 The plan is recomputed when reminders are turned on, when an account signs in
 or out, every fifteen minutes while the app runs, and at every background
 wake-up. A saved or cleared note and a changed lead time update it from the
-events already in memory, without asking Google Calendar again. If Google
-cannot be reached, what was scheduled before stays in place.
+events already in memory, without asking Google Calendar again, unless the
+note is for an event that is not in memory yet: that event was created since
+the last look, and the events are fetched again at once. If Google cannot be
+reached, what was scheduled before stays in place.
 
 An account without any note costs one read of its notes sheet and no Calendar
 request.

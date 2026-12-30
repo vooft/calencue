@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.github.vooft.calencue.AndroidApp
 import io.github.vooft.calencue.di.initKoin
+import io.github.vooft.calencue.util.PrintLogger
 import kotlinx.coroutines.CancellationException
 import org.koin.mp.KoinPlatform
 
@@ -17,12 +18,15 @@ class ReminderRefreshWorker(context: Context, parameters: WorkerParameters) : Co
         // The process may have been started for this work alone, without an activity.
         AndroidApp.initContext(applicationContext)
         initKoin()
+        PrintLogger.info("Android: woken up for a background refresh")
         try {
             KoinPlatform.getKoin().get<ReminderScheduler>().refreshNow()
+            PrintLogger.info("Android: the background refresh is done")
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             // The next run tries again; what is already scheduled stays.
+            PrintLogger.warn("Android: the background refresh failed", e)
         }
         return Result.success()
     }

@@ -14,11 +14,25 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import io.github.vooft.calencue.util.Logger
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 class MutableClock(var instant: Instant = Instant.parse("2026-12-29T10:00:00Z")) : Clock {
     override fun now(): Instant = instant
+}
+
+/** Keeps what was logged, warnings with a "WARN " prefix. */
+class RecordingLogger : Logger {
+    val messages = mutableListOf<String>()
+
+    override fun info(message: String) {
+        messages += message
+    }
+
+    override fun warn(message: String, cause: Throwable?) {
+        messages += "WARN $message"
+    }
 }
 
 /** Deterministic stand-in for platform crypto: counting bytes and an identity "hash". */

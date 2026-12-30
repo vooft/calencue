@@ -4,13 +4,21 @@ import io.github.vooft.calencue.util.Logger
 import kotlin.coroutines.resume
 import kotlin.time.Clock
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectVar
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.BackgroundTasks.BGAppRefreshTaskRequest
 import platform.BackgroundTasks.BGTaskScheduler
 import platform.Foundation.NSDate
+import platform.Foundation.NSError
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNAuthorizationStatusDenied
+import platform.UserNotifications.UNAuthorizationStatusNotDetermined
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationSound
@@ -38,9 +46,12 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
     override suspend fun replaceAll(reminders: List<Reminder>) {
         // Only what is no longer wanted is removed; a request with a known identifier replaces the pending one.
         val wanted = reminders.map { it.eventId }.toSet()
-        val obsolete = pendingIdentifiers().filterNot { it in wanted || it == Reminder.TEST_ID }
+        val pending = pendingIdentifiers()
+        val obsolete = pending.filterNot { it in wanted || it == Reminder.TEST_ID }
         if (obsolete.isNotEmpty()) center.removePendingNotificationRequestsWithIdentifiers(obsolete)
         reminders.forEach(::add)
+        logger.info("iOS: ${pending.size} notifications were pending, ${obsolete.size} removed, ${reminders.size} handed over")
+        if (reminders.isNotEmpty() && !notificationsAllowed()) logger.warn("iOS: notifications are not allowed for the app; reminders will not appear")
     }
 
     override suspend fun showTest(reminder: Reminder) = add(reminder)
@@ -54,15 +65,19 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
         val seconds = ((reminder.fireAt - clock.now()).inWholeMilliseconds / MILLIS_PER_SECOND).coerceAtLeast(MIN_INTERVAL_SECONDS)
         val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds, repeats = false)
         val request = UNNotificationRequest.requestWithIdentifier(reminder.eventId, content, trigger)
+        val tag = eventTag(reminder.eventId)
         center.addNotificationRequest(request) { error ->
-            if (error != null) logger.warn("iOS did not accept a reminder (code ${error.code})")
+            if (error != null) logger.warn("iOS did not accept the reminder for event $tag (code ${error.code})")
         }
     }
 
     @OptIn(ExperimentalForeignApi::class)
     override fun setBackgroundRefresh(enabled: Boolean) {
         // Submitting for an identifier without a launch handler is a programming error that iOS answers with a crash.
-        if (!backgroundRefreshRegistered) return
+        if (!backgroundRefreshRegistered) {
+            if (enabled) logger.warn("iOS: no background refresh, the task handler is not registered")
+            return
+        }
         val scheduler = BGTaskScheduler.sharedScheduler
         if (!enabled) {
             scheduler.cancelTaskRequestWithIdentifier(REFRESH_TASK_ID)
@@ -72,7 +87,19 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
             earliestBeginDate = NSDate.dateWithTimeIntervalSinceNow(REFRESH_INTERVAL_SECONDS)
         }
         // Fails on the simulator and when background refresh is switched off for the app; nothing can be done then.
-        scheduler.submitTaskRequest(request, null)
+        memScoped {
+            val error = alloc<ObjCObjectVar<NSError?>>()
+            if (!scheduler.submitTaskRequest(request, error.ptr)) {
+                logger.warn("iOS did not accept the request for a background refresh (code ${error.value?.code})")
+            }
+        }
+    }
+
+    private suspend fun notificationsAllowed(): Boolean = suspendCancellableCoroutine { continuation ->
+        center.getNotificationSettingsWithCompletionHandler { settings ->
+            val status = settings?.authorizationStatus
+            if (continuation.isActive) continuation.resume(status != UNAuthorizationStatusDenied && status != UNAuthorizationStatusNotDetermined)
+        }
     }
 
     private suspend fun pendingIdentifiers(): List<String> = suspendCancellableCoroutine { continuation ->
