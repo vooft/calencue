@@ -140,6 +140,7 @@ kotlin {
             implementation(libs.kotest.assertionsCore)
             implementation(libs.kotlinx.coroutinesTest)
             implementation(libs.ktor.clientMock)
+            implementation(libs.multiplatformSettings.test)
         }
         iosMain.dependencies {
             implementation(libs.ktor.clientDarwin)
