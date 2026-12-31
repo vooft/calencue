@@ -25,8 +25,15 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and test
-        # One task at a time: linking the iOS release frameworks beside other work ran the build out of heap.
-        run: ./gradlew build --parallel --max-workers=1
+        # The four iOS frameworks that Xcode embeds are not linked here. Linking them took 12 of the build's 17
+        # minutes, cannot be cached, and once ran the build out of heap; the iOS code is still compiled for both
+        # targets, and the simulator tests link the same code into their own binary.
+        run: >-
+          ./gradlew build --parallel --max-workers=1
+          -x :shared:linkDebugFrameworkIosArm64
+          -x :shared:linkReleaseFrameworkIosArm64
+          -x :shared:linkDebugFrameworkIosSimulatorArm64
+          -x :shared:linkReleaseFrameworkIosSimulatorArm64
 
   dependencies:
     # Sends the dependency graph to GitHub, which Dependabot alerts are based on. Only for what is on main.

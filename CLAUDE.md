@@ -20,7 +20,7 @@ When a change alters behaviour described there, or in `README.md` or `PRIVACY.md
 ./gradlew :shared:jvmTest            # fastest loop; also renders screenshots
 ./gradlew :shared:jvmTest --tests "io.github.vooft.calencue.notes.NotesStoreTest"   # one spec
 ./gradlew :shared:allTests           # JVM, Android host, iOS simulator and Wasm
-./gradlew build                      # everything on all targets; this is what CI runs
+./gradlew build                      # everything on all targets; CI runs it without linking the iOS frameworks
 
 ./gradlew :desktopApp:run            # desktop
 ./gradlew :desktopApp:hotRun --auto  # desktop with hot reload
