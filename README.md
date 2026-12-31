@@ -157,6 +157,14 @@ the release:
 | `CalenCue-1.2.3.apk` | Android |
 | `CalenCue-1.2.3-web.zip` | The web app, to be put on any static host |
 
+It also publishes the web app to GitHub Pages, at
+`https://<owner>.github.io/<repository>/`. That needs three things set up once:
+Pages turned on with "GitHub Actions" as its source (repository settings,
+Pages); the `github-pages` environment allowing deployments from tags
+(settings, Environments), since a release is built from its tag; and the Pages
+address without the path, `https://<owner>.github.io`, listed as an authorised
+JavaScript origin of the web OAuth client.
+
 The workflow can also be started by hand for an existing release, which
 replaces its files. It reads these repository secrets:
 
