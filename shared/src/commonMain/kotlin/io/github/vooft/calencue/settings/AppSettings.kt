@@ -12,7 +12,19 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK,
+    ;
+
+    /** Whether the app is dark, given whether the operating system currently is. */
+    fun isDark(systemIsDark: Boolean): Boolean = when (this) {
+        SYSTEM -> systemIsDark
+        LIGHT -> false
+        DARK -> true
+    }
+}
 
 /** How a note is edited: formatted as it will read, or as its Markdown source. */
 enum class NoteEditorMode { FORMATTED, MARKDOWN }
