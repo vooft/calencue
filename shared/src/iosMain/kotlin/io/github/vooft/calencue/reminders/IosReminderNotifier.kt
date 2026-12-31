@@ -4,6 +4,7 @@ import io.github.vooft.calencue.util.Logger
 import kotlin.coroutines.resume
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
@@ -11,7 +12,7 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import platform.BackgroundTasks.BGAppRefreshTaskRequest
 import platform.BackgroundTasks.BGTaskScheduler
 import platform.Foundation.NSDate
@@ -87,7 +88,7 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
         if (errorCode != null) logger.warn("iOS did not accept the reminder for event $tag (code $errorCode)")
     }
 
-    @OptIn(ExperimentalForeignApi::class)
+    @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
     override fun setBackgroundRefresh(enabled: Boolean) {
         // Submitting for an identifier without a launch handler is a programming error that iOS answers with a crash.
         if (!backgroundRefreshRegistered) {
@@ -134,7 +135,7 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
         val now = clock.now()
         for (delivery in delivered) {
             if (!reportedDeliveries.add(delivery)) continue
-            val at = logTime(Instant.fromEpochMilliseconds(delivery.second), now, TimeZone.currentSystemDefault())
+            val at = logTime(Instant.fromEpochMilliseconds(delivery.second), now, TimeZoneContext.System.currentTimeZone())
             logger.info("iOS: the reminder for event ${eventTag(delivery.first)} was delivered at $at and is in Notification Centre")
         }
     }

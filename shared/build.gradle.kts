@@ -64,6 +64,8 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = true
+            // Without it the linker warns and falls back to the framework's name.
+            binaryOption("bundleId", "io.github.vooft.calencue.shared")
         }
     }
     

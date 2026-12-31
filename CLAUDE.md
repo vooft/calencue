@@ -33,7 +33,7 @@ When a change alters behaviour described there, or in `README.md` or `PRIVACY.md
 
 iOS runs from Xcode (`iosApp/`) on a simulator.
 
-`./gradlew detekt` runs static analysis (detekt 2, without its formatting rules) over every source set, and CI fails on any finding. The few rules that are changed are in `config/detekt/detekt.yml`, each with its reason; fix a finding in the code rather than adding to that file.
+`./gradlew detekt` runs static analysis (detekt 2, without its formatting rules) over every source set, and CI fails on any finding. The few rules that are changed are in `config/detekt/detekt.yml`, each with its reason; fix a finding in the code rather than adding to that file. Kotlin compiler warnings are errors on every target (`allWarningsAsErrors`, set in the root `build.gradle.kts`), so a deprecated call or a missing opt-in fails the build.
 
 Gradle JDK auto-detection and auto-download are disabled in `gradle.properties`, so a suitable JDK must already be on the path (CI uses Temurin 21). iOS targets need macOS.
 

@@ -14,6 +14,11 @@ plugins {
 }
 
 subprojects {
+    // A compiler warning fails the build, on every target.
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+        compilerOptions.allWarningsAsErrors = true
+    }
+
     // Static analysis only: the formatting rule set of detekt is left out.
     apply(plugin = "dev.detekt")
     extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {

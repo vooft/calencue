@@ -1,7 +1,7 @@
 package io.github.vooft.calencue.util
 
 import kotlin.time.Clock
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 
 /** Minimal logging facade. Implementations must never be given tokens or note text. */
@@ -24,7 +24,7 @@ object PrintLogger : Logger {
     }
 
     private fun timeOfDay(): String {
-        val time = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).time
+        val time = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).time
         return listOf(time.hour, time.minute, time.second).joinToString(":") { it.toString().padStart(2, '0') }
     }
 }
