@@ -18,6 +18,7 @@ import io.github.vooft.calencue.google.EventDateDto
 import io.github.vooft.calencue.google.EventDto
 import io.github.vooft.calencue.google.GoogleApiException
 import io.github.vooft.calencue.notes.NoteRowCodec
+import io.github.vooft.calencue.settings.NoteEditorMode
 import io.github.vooft.calencue.settings.ThemeMode
 import io.github.vooft.calencue.state.SignInUiState
 import io.github.vooft.calencue.state.StateFixture
@@ -104,6 +105,23 @@ class MainScreenScreenshotTest : FunSpec({
             f.weekViewModel.state.value.hasData shouldBe true
             f.panel.select(f.event("review"))
             f.render("main-wide-panel", 1440, 900).length() shouldBeGreaterThan 10_000
+        } finally {
+            f.close()
+        }
+    }
+
+    test("wide: a Markdown note, formatted and as source") {
+        val f = fixture()
+        try {
+            f.panel.select(f.event("review"))
+            f.panel.updateDraft(
+                "# Agenda\n\nAsk about the **budget** and the *hiring plan*, see `Q3.xlsx`.\n\n" +
+                    "- [x] Bring last quarter's numbers\n- [ ] Book the room\n\n1. Costs\n2. People\n\n> Keep it short\n\n<https://example.com/plan>",
+            )
+            f.render("main-wide-note-formatted", 1440, 900).length() shouldBeGreaterThan 10_000
+            f.panel.state.value?.draft?.startsWith("# Agenda") shouldBe true
+            f.settings.setNoteEditorMode(NoteEditorMode.MARKDOWN)
+            f.render("main-wide-note-markdown", 1440, 900).length() shouldBeGreaterThan 10_000
         } finally {
             f.close()
         }

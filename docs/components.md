@@ -77,6 +77,7 @@ Deliberately not used:
 | Google platform SDKs for Calendar, Drive, Sheets | REST through Ktor is shared across all targets |
 | Local database | Online-only, nothing is persisted |
 | Material icons artifact | A handful of icons are defined as `ImageVector`s in `ui.icons` |
+| Own Markdown editor | `com.mohamedrejeb.richeditor:richeditor-compose` gives a formatted editor that reads and writes Markdown on every target |
 | Logging library | A minimal `Logger` interface with a `println` implementation; on iOS it writes to the system log with `NSLog` |
 | BuildKonfig or similar | A small Gradle task generates the configuration object |
 
@@ -887,8 +888,25 @@ Google Calendar". Event descriptions are not shown in v1.
 
 Note editor:
 
-- A multi-line plain-text field labelled "Private note", filling the remaining
-  height, with the placeholder "Only you can see this note."
+- A multi-line field labelled "Private note", with the placeholder "Only you
+  can see this". The note is Markdown source. A switch beside the label chooses
+  how it is edited, and the choice is kept in the preferences
+  (`AppSettings.noteEditorMode`):
+  - **Formatted** (the default): `ui.NoteEditor` shows the note as it reads, in
+    the `richeditor-compose` editor, with buttons for bold, italic,
+    strikethrough, code, two heading levels, bulleted, numbered and check
+    lists, and quotes. Typing Markdown marks formats as well. Links are made by
+    typing an address; other links, tables and code blocks are written in the
+    Markdown mode and shown here.
+  - **Markdown**: the source in a monospaced plain text field.
+- The view model's draft is always the Markdown source. The formatted editor
+  writes Markdown in its own way (`-` for bullets, one empty line between
+  paragraphs, `<br>` for a further empty line), so it replaces the draft only
+  once something is edited there; opening a note or switching the mode changes
+  nothing. `notes.protectLiteralMarkup` escapes HTML tags and character
+  references before the editor reads a note, so that `List<String>` and
+  `&amp;` are shown and kept as written; `notes.tidyEditorMarkdown` shortens
+  what the editor writes. Formulas are not read, and images are not loaded.
 - Under it: "Last saved" with the note's update time, and a character counter
   that appears from 45,000 characters. Input beyond 50,000 is rejected.
 - **Save** is enabled when the draft differs from the saved text. `Ctrl+Enter`

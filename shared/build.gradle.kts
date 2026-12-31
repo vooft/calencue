@@ -133,6 +133,8 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(libs.koin.composeViewmodel)
+
+            implementation(libs.richeditor.compose)
         }
         commonTest.dependencies {
             implementation(libs.kotest.frameworkEngine)
