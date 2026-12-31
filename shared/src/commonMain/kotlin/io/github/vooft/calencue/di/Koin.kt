@@ -15,6 +15,7 @@ import io.github.vooft.calencue.refresh.RefreshCoordinator
 import io.github.vooft.calencue.reminders.ReminderScheduler
 import io.github.vooft.calencue.state.AccountsViewModel
 import io.github.vooft.calencue.state.EventPanelViewModel
+import io.github.vooft.calencue.state.NoteTemplateViewModel
 import io.github.vooft.calencue.state.WeekViewModel
 import io.github.vooft.calencue.google.AppJson
 import io.github.vooft.calencue.google.createHttpClient
@@ -80,6 +81,7 @@ val commonModule: Module = module {
     single { WeekViewModel(get(), get(), get(), get(), get(), get(), get()) }
     single { EventPanelViewModel(get(), get(), get(), get(), get()) }
     single { AccountsViewModel(get(), get()) }
+    single { NoteTemplateViewModel(get(), get(), get(), get()) }
 }
 
 /** Starts Koin once per process; later calls are ignored. */

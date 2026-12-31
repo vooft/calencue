@@ -63,6 +63,7 @@ import io.github.vooft.calencue.reminders.ReminderScheduler
 import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.state.AccountsViewModel
 import io.github.vooft.calencue.state.EventPanelViewModel
+import io.github.vooft.calencue.state.NoteTemplateViewModel
 import io.github.vooft.calencue.state.WeekUiState
 import io.github.vooft.calencue.state.WeekViewModel
 import io.github.vooft.calencue.ui.week.WeekView
@@ -101,6 +102,7 @@ fun MainScreen(
     weekViewModel: WeekViewModel,
     panelViewModel: EventPanelViewModel,
     accountsViewModel: AccountsViewModel,
+    templateViewModel: NoteTemplateViewModel,
     settings: AppSettings,
     reminders: ReminderScheduler,
     notesLoadFailed: StateFlow<Boolean>,
@@ -316,7 +318,7 @@ fun MainScreen(
     BackAction(enabled = panel != null && !overlayDrawerOpen, onBack = panelViewModel::close)
     BackAction(enabled = overlayDrawerOpen) { drawerChoice = false }
 
-    if (settingsOpen) SettingsDialog(settings, reminders, onDismiss = { settingsOpen = false })
+    if (settingsOpen) SettingsDialog(settings, reminders, templateViewModel, onDismiss = { settingsOpen = false })
 
     if (confirmDiscard) {
         AlertDialog(

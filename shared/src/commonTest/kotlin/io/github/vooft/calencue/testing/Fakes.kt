@@ -114,6 +114,9 @@ class FakeDriveApi(private val sheets: FakeSheetsApi) : DriveApi {
 class FakeSheetsApi : SheetsApi {
     private val grids = mutableMapOf<String, MutableList<MutableList<String>>>()
     private val titles = mutableMapOf<String, String>()
+
+    /** Tabs added after the first one, by spreadsheet id and tab title. */
+    private val addedTabs = mutableMapOf<Pair<String, String>, MutableList<MutableList<String>>>()
     val deleted = mutableSetOf<String>()
     val batchUpdates = mutableListOf<Pair<String, List<JsonObject>>>()
     val operations = mutableListOf<String>()
@@ -127,6 +130,13 @@ class FakeSheetsApi : SheetsApi {
     fun rows(id: String): List<List<String>> = grids.getValue(id).map { it.toList() }
 
     fun title(id: String): String = titles.getValue(id)
+
+    /** The rows of the tab called [title] that was added to [id], or `null` if there is none. */
+    fun tabRows(id: String, title: String): List<List<String>>? = addedTabs[id to title]?.map { it.toList() }
+
+    fun addTab(id: String, title: String, vararg rows: List<String>) {
+        addedTabs[id to title] = rows.map { it.toMutableList() }.toMutableList()
+    }
 
     private fun grid(id: String): MutableList<MutableList<String>> {
         failure?.let { throw it }
@@ -147,6 +157,11 @@ class FakeSheetsApi : SheetsApi {
             request["updateSheetProperties"]?.jsonObject?.get("properties")?.jsonObject?.get("title")?.let {
                 titles[spreadsheetId] = it.jsonPrimitive.content
             }
+            request["addSheet"]?.jsonObject?.get("properties")?.jsonObject?.get("title")?.let {
+                val title = it.jsonPrimitive.content
+                if (title == titles[spreadsheetId] || (spreadsheetId to title) in addedTabs) throw GoogleApiException.Unexpected(400)
+                addedTabs[spreadsheetId to title] = mutableListOf()
+            }
             request["updateCells"]?.jsonObject?.get("rows")?.jsonArray?.firstOrNull()?.jsonObject?.get("values")?.jsonArray?.let { cells ->
                 val header = cells.map { it.jsonObject.getValue("userEnteredValue").jsonObject.getValue("stringValue").jsonPrimitive.content }
                 if (grid.isEmpty()) grid += header.toMutableList() else grid[0] = header.toMutableList()
@@ -155,9 +170,10 @@ class FakeSheetsApi : SheetsApi {
     }
 
     override suspend fun readRange(accountId: String, spreadsheetId: String, range: String): List<List<String>> {
-        val grid = grid(spreadsheetId)
+        grid(spreadsheetId)
         operations += "read $range"
         val parsed = parse(spreadsheetId, range)
+        val grid = parsed.grid
         val lastRow = minOf(parsed.lastRow ?: grid.size, grid.size)
         val rows = (parsed.firstRow..lastRow).map { rowNumber ->
             val row = grid[rowNumber - 1]
@@ -167,9 +183,10 @@ class FakeSheetsApi : SheetsApi {
     }
 
     override suspend fun writeRow(accountId: String, spreadsheetId: String, range: String, row: List<String>) {
-        val grid = grid(spreadsheetId)
+        grid(spreadsheetId)
         operations += "write $range"
         val parsed = parse(spreadsheetId, range)
+        val grid = parsed.grid
         while (grid.size < parsed.firstRow) grid += mutableListOf<String>()
         val target = grid[parsed.firstRow - 1]
         row.forEachIndexed { offset, value ->
@@ -180,21 +197,31 @@ class FakeSheetsApi : SheetsApi {
     }
 
     override suspend fun appendRow(accountId: String, spreadsheetId: String, range: String, row: List<String>) {
-        val grid = grid(spreadsheetId)
+        grid(spreadsheetId)
         operations += "append $range"
-        parse(spreadsheetId, range)
+        val grid = parse(spreadsheetId, range).grid
         while (grid.isNotEmpty() && grid.last().all { it.isEmpty() }) grid.removeAt(grid.lastIndex)
         grid += row.toMutableList()
     }
 
-    private class ParsedRange(val firstColumn: Int, val lastColumn: Int, val firstRow: Int, val lastRow: Int?)
+    private class ParsedRange(
+        val grid: MutableList<MutableList<String>>,
+        val firstColumn: Int,
+        val lastColumn: Int,
+        val firstRow: Int,
+        val lastRow: Int?,
+    )
 
     private fun parse(spreadsheetId: String, range: String): ParsedRange {
         val match = RANGE.matchEntire(range) ?: error("Unsupported range: $range")
         val (title, firstColumn, firstRow, lastColumn, lastRow) = match.destructured
         // The real API rejects ranges that name a tab which does not exist.
-        if (title.isNotEmpty() && title != titles[spreadsheetId]) throw GoogleApiException.Unexpected(400)
+        val grid = when {
+            title.isEmpty() || title == titles[spreadsheetId] -> grids.getValue(spreadsheetId)
+            else -> addedTabs[spreadsheetId to title] ?: throw GoogleApiException.Unexpected(400)
+        }
         return ParsedRange(
+            grid = grid,
             firstColumn = firstColumn[0] - 'A',
             lastColumn = lastColumn[0] - 'A',
             firstRow = firstRow.toIntOrNull() ?: 1,

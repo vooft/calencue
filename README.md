@@ -168,6 +168,9 @@ packaged macOS app's own name and icon.
 - Markdown notes, one per event, up to 50,000 characters, edited either
   formatted or as Markdown source. The spreadsheet holds the Markdown source,
   so a note written as plain text stays as it is.
+- A note template per account (Settings, "Note template"): the text a new note
+  starts with. It is kept in a "Settings" tab of the notes spreadsheet, so all
+  devices signed in to the account use the same one.
 - The app cannot see a notes spreadsheet it did not create itself, so the
   sheet must be the one the app made (it can be renamed or moved).
 - Editing the same note on two devices at once: the last save wins.
