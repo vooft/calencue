@@ -14,9 +14,31 @@ concurrency:
 
 jobs:
   build:
-    # macOS is required to compile and test the iOS targets.
-    runs-on: macos-latest
-    timeout-minutes: 60
+    # One job per platform, side by side. Together they compile and test what `./gradlew build` does, apart from
+    # the four iOS frameworks that Xcode embeds: linking those took 12 of the single build's 17 minutes, cannot be
+    # cached, and once ran the build out of heap. The simulator tests link the same code into their own binary.
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Desktop
+            os: ubuntu-latest
+            tasks: ":shared:jvmTest :shared:jvmJar :desktopApp:build"
+          - name: Android
+            os: ubuntu-latest
+            tasks: ":shared:testAndroidHostTest :androidApp:build"
+          - name: Web
+            os: ubuntu-latest
+            tasks: ":shared:wasmJsTest :webApp:build"
+          # macOS is required to compile and test the iOS targets. The runner has little memory, so one task at a time.
+          - name: iOS
+            os: macos-latest
+            tasks: >-
+              :shared:iosSimulatorArm64Test :shared:compileKotlinIosArm64 :shared:compileTestKotlinIosArm64
+              --max-workers=1
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -25,15 +47,7 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and test
-        # The four iOS frameworks that Xcode embeds are not linked here. Linking them took 12 of the build's 17
-        # minutes, cannot be cached, and once ran the build out of heap; the iOS code is still compiled for both
-        # targets, and the simulator tests link the same code into their own binary.
-        run: >-
-          ./gradlew build --parallel --max-workers=1
-          -x :shared:linkDebugFrameworkIosArm64
-          -x :shared:linkReleaseFrameworkIosArm64
-          -x :shared:linkDebugFrameworkIosSimulatorArm64
-          -x :shared:linkReleaseFrameworkIosSimulatorArm64
+        run: ./gradlew ${{ matrix.tasks }}
 
   dependencies:
     # Sends the dependency graph to GitHub, which Dependabot alerts are based on. Only for what is on main.
