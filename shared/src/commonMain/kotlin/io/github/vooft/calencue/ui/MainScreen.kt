@@ -77,6 +77,13 @@ private val ExpandedBreakpoint = 840.dp
 private val DrawerWidth = 288.dp
 private val PanelWidth = 380.dp
 
+/** The most the event panel takes once it is made wider, and the share of the window it then may take. */
+private val WidePanelWidth = 760.dp
+private const val WIDE_PANEL_SHARE = 0.6f
+
+/** Roughly what the event panel shows around the note field, which gets the rest of the window's height. */
+private val PanelHeightAroundEditor = 440.dp
+
 /** The drawer sits beside the week view only while the week view keeps at least this width. */
 private val MinWeekWidthBesideDrawer = 600.dp
 private val NowTick = 30.seconds
@@ -101,6 +108,7 @@ fun MainScreen(
     zone: TimeZone,
     modifier: Modifier = Modifier,
     initialDrawerOpen: Boolean? = null,
+    initialPanelWide: Boolean = false,
 ) {
     val week by weekViewModel.state.collectAsState()
     val panel by panelViewModel.state.collectAsState()
@@ -110,6 +118,7 @@ fun MainScreen(
     val signIn by accountsViewModel.signIn.collectAsState()
     val notesFailed by notesLoadFailed.collectAsState()
     val noteEditorMode by settings.noteEditorMode.collectAsState()
+    var panelWide by rememberSaveable { mutableStateOf(initialPanelWide) }
     val now by produceState(clock.now(), clock) {
         while (true) {
             delay(NowTick)
@@ -167,7 +176,8 @@ fun MainScreen(
     ) {
         val expanded = maxWidth >= ExpandedBreakpoint
         val compact = maxWidth < MediumBreakpoint
-        val panelWidthBeside = if (expanded && panel != null) PanelWidth else 0.dp
+        val panelWidth = if (panelWide) maxOf(PanelWidth, minOf(WidePanelWidth, maxWidth * WIDE_PANEL_SHARE)) else PanelWidth
+        val panelWidthBeside = if (expanded && panel != null) panelWidth else 0.dp
         val drawerDocked = expanded && maxWidth - panelWidthBeside - DrawerWidth >= MinWeekWidthBesideDrawer
         val drawerOpen = drawerChoice ?: drawerDocked
         val closeDrawerIfOverlay = { if (!drawerDocked) drawerChoice = false }
@@ -223,6 +233,9 @@ fun MainScreen(
                     onOpenUrl = openUrl,
                     onEditorFocusChange = { editorFocused = it },
                     modifier = panelModifier,
+                    editorMaxHeight = if (expanded) maxOf(DefaultEditorMaxHeight, maxHeight - PanelHeightAroundEditor) else DefaultEditorMaxHeight,
+                    isWide = panelWide,
+                    onToggleWide = if (expanded) ({ panelWide = !panelWide }) else null,
                 )
             }
         }
@@ -265,7 +278,7 @@ fun MainScreen(
                 }
                 if (expanded && panel != null) {
                     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    eventPanel(Modifier.width(PanelWidth).fillMaxHeight())
+                    eventPanel(Modifier.width(panelWidth).fillMaxHeight())
                 }
             }
         }

@@ -51,6 +51,23 @@ fun tidyEditorMarkdown(markdown: String): String {
     return trimmed
 }
 
+/**
+ * The address a link gets for what was typed as its address, or null when that cannot be one. Web and mail
+ * addresses are the only kinds; a bare host name gets `https://` and a bare mail address `mailto:`.
+ */
+fun normalizeLinkAddress(input: String): String? {
+    val address = input.trim()
+    if (address.isEmpty() || address.any { it.isWhitespace() || it in "<>()[]\\\"" }) return null
+    val lower = address.lowercase()
+    return when {
+        lower.startsWith("https://") || lower.startsWith("http://") -> address.takeIf { it.substringAfter("://").isNotEmpty() }
+        lower.startsWith("mailto:") -> address.takeIf { Mail.matches(it.substring("mailto:".length)) }
+        Mail.matches(address) && '/' !in address -> "mailto:$address"
+        "://" in address -> null
+        else -> "https://$address"
+    }
+}
+
 /** Whether the character at [index] follows an odd number of backslashes. */
 private fun isEscaped(text: String, index: Int): Boolean {
     var backslashes = 0
