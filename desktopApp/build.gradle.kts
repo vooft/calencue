@@ -32,7 +32,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "CalenCue"
-            packageVersion = "1.0.0"
+            // The release workflow passes the version of the release; installers need three numbers, the first above 0.
+            packageVersion = providers.gradleProperty("calencue.version").getOrElse("1.0.0")
 
             // The packaged app carries a trimmed Java runtime. The HTTP client and the preferences store live in
             // modules that are not part of it by default; the list comes from the suggestRuntimeModules task.

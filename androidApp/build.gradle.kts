@@ -32,8 +32,23 @@ android {
         applicationId = "io.github.vooft.calencue"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        // The release workflow passes both; a newer build must have a higher code to install over an older one.
+        versionCode = providers.gradleProperty("calencue.versionCode").map(String::toInt).getOrElse(1)
+        versionName = providers.gradleProperty("calencue.version").getOrElse("1.0.0")
+    }
+
+    // A release build is signed only where a keystore is supplied through the environment, as the release workflow
+    // does. Google sign-in works only for an app signed with the key whose fingerprint the OAuth client lists.
+    val releaseKeystore = providers.environmentVariable("CALENCUE_ANDROID_KEYSTORE_FILE").orNull?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("CALENCUE_ANDROID_KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("CALENCUE_ANDROID_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("CALENCUE_ANDROID_KEY_PASSWORD").orNull
+            }
+        }
     }
     packaging {
         resources {
@@ -43,6 +58,7 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
