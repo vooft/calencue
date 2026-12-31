@@ -52,6 +52,8 @@ data class Week(val firstDay: LocalDate) {
 
 /** English month names; localisation is out of scope for v1. */
 object MonthNames {
+    private const val SHORT_LENGTH = 3
+
     private val FULL = listOf(
         "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December",
@@ -59,7 +61,7 @@ object MonthNames {
 
     fun full(date: LocalDate): String = FULL[date.month.ordinal]
 
-    fun short(date: LocalDate): String = FULL[date.month.ordinal].take(3)
+    fun short(date: LocalDate): String = FULL[date.month.ordinal].take(SHORT_LENGTH)
 }
 
 /** English weekday names; localisation is out of scope for v1. */

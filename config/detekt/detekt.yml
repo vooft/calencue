@@ -1,0 +1,45 @@
+# Changes to detekt's default rules. Everything not named here keeps its default.
+
+naming:
+  # Composable functions are named like the classes they stand for.
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  # A composable describes a whole piece of screen, and each `if` or `when` in it is one more thing to show,
+  # so length and branch counts say little about it.
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  # The services and view models are one class per responsibility, and several have more small functions than
+  # the default of 11 allows.
+  TooManyFunctions:
+    allowedFunctionsPerClass: 20
+
+style:
+  # Line length is a matter of formatting, which kotlinter checks.
+  MaxLineLength:
+    active: false
+  # Early returns that reject a case at the top of a function are not counted, and a function that turns the
+  # steps of a sign-in or a load into a result returns at each step that can fail.
+  ReturnCount:
+    excludeGuardClauses: true
+    max: 5
+  # Markdown and HTTP text with a few escaped line breaks reads better on one line than as a raw string.
+  StringShouldBeRawString:
+    active: false
+
+exceptions:
+  # At the edges of the app (sign-in, HTTP, the system's notification services) any failure becomes a result
+  # or a log line, after cancellation has been passed on. `Exception` is therefore allowed there; the broader
+  # and the accidental ones are not.
+  TooGenericExceptionCaught:
+    exceptionNames:
+      - 'ArrayIndexOutOfBoundsException'
+      - 'Error'
+      - 'IllegalMonitorStateException'
+      - 'IndexOutOfBoundsException'
+      - 'NullPointerException'
+      - 'RuntimeException'
+      - 'Throwable'

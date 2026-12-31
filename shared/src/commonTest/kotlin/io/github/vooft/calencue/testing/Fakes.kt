@@ -140,8 +140,7 @@ class FakeSheetsApi : SheetsApi {
 
     private fun grid(id: String): MutableList<MutableList<String>> {
         failure?.let { throw it }
-        if (id in deleted) throw GoogleApiException.NotFound()
-        return grids[id] ?: throw GoogleApiException.NotFound()
+        return grids[id]?.takeUnless { id in deleted } ?: throw GoogleApiException.NotFound()
     }
 
     override suspend fun firstSheetId(accountId: String, spreadsheetId: String): Int {

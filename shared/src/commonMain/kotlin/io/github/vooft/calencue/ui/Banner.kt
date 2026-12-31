@@ -45,13 +45,11 @@ fun chooseBanner(
     sheetRecreated: Boolean,
     signInError: String?,
 ): BannerModel? {
-    val needsSignIn = week.loadState == LoadState.NeedsSignIn ||
-        accounts.activeAccountId?.let(accounts::statusOf) == AccountStatus.NEEDS_SIGN_IN
     val loadState = week.loadState
     return when {
         signInError != null -> BannerModel(signInError, BannerAction.DISMISS_SIGN_IN_ERROR, isError = true)
-        !week.hasData && (loadState == LoadState.Offline || loadState is LoadState.Error || loadState == LoadState.NeedsSignIn) -> null
-        needsSignIn -> BannerModel("Your Google sign-in has expired.", BannerAction.SIGN_IN_AGAIN, isError = true)
+        !week.hasData && loadState.isFailure -> null
+        signInExpired(week, accounts) -> BannerModel("Your Google sign-in has expired.", BannerAction.SIGN_IN_AGAIN, isError = true)
         loadState == LoadState.Offline ->
             BannerModel("You are offline. Showing what was loaded earlier.", BannerAction.RETRY, isError = true)
         loadState is LoadState.Error -> BannerModel(loadState.message, BannerAction.RETRY, isError = true)
@@ -69,6 +67,12 @@ fun chooseBanner(
         else -> null
     }
 }
+
+private val LoadState.isFailure: Boolean
+    get() = this == LoadState.Offline || this is LoadState.Error || this == LoadState.NeedsSignIn
+
+private fun signInExpired(week: WeekUiState, accounts: AccountsState): Boolean =
+    week.loadState == LoadState.NeedsSignIn || accounts.activeAccountId?.let(accounts::statusOf) == AccountStatus.NEEDS_SIGN_IN
 
 @Composable
 fun Banner(model: BannerModel, onAction: (BannerAction) -> Unit, modifier: Modifier = Modifier) {

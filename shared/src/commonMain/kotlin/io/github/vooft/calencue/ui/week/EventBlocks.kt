@@ -34,6 +34,7 @@ import io.github.vooft.calencue.ui.icons.AppIcons
 
 private val EventTextStyle = TextStyle(fontSize = 12.sp, lineHeight = 14.sp)
 private const val PAST_EVENT_ALPHA = 0.6f
+private val DarkEventText = Color(0xFF202124)
 
 /** Colours of an event block, derived from the event colour and the user's response. */
 internal data class EventPalette(val fill: Color, val border: Color?, val content: Color)
@@ -42,7 +43,7 @@ internal data class EventPalette(val fill: Color, val border: Color?, val conten
 internal fun eventPalette(event: CalendarEvent): EventPalette {
     val base = Color(event.color)
     return if (event.response == ResponseStatus.ACCEPTED) {
-        EventPalette(fill = base, border = null, content = if (prefersDarkText(event.color)) Color(0xFF202124) else Color.White)
+        EventPalette(fill = base, border = null, content = if (prefersDarkText(event.color)) DarkEventText else Color.White)
     } else {
         // Tentative and unanswered invitations are outlined with a light fill.
         EventPalette(fill = base.copy(alpha = 0.14f), border = base, content = MaterialTheme.colorScheme.onSurface)

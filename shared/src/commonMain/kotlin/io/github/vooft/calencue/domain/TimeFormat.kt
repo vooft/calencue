@@ -29,8 +29,8 @@ fun formatTimeRange(start: LocalTime, end: LocalTime, format: TimeFormat): Strin
 fun formatHourLabel(hour: Int, format: TimeFormat): String = when (format) {
     TimeFormat.H24 -> "${twoDigits(hour)}:00"
     TimeFormat.H12 -> {
-        val display = if (hour % 12 == 0) 12 else hour % 12
-        "$display ${if (hour < 12) "AM" else "PM"}"
+        val display = if (hour % HALF_DAY_HOURS == 0) HALF_DAY_HOURS else hour % HALF_DAY_HOURS
+        "$display ${if (hour < HALF_DAY_HOURS) "AM" else "PM"}"
     }
 }
 
@@ -60,3 +60,5 @@ fun formatEventWhen(time: EventTime, zone: TimeZone, format: TimeFormat): String
         }
     }
 }
+
+private const val HALF_DAY_HOURS = 12

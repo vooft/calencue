@@ -357,7 +357,7 @@ private fun ToggleChip(
             .focusProperties { canFocus = false }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
-            .alpha(if (enabled) 1f else 0.38f)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .defaultMinSize(minWidth = 26.dp, minHeight = 28.dp)
             .padding(horizontal = 4.dp),
     ) {
@@ -368,3 +368,5 @@ private fun ToggleChip(
         )
     }
 }
+
+private const val DISABLED_ALPHA = 0.38f

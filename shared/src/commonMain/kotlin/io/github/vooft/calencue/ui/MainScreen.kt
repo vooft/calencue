@@ -81,6 +81,7 @@ private val PanelWidth = 380.dp
 /** The most the event panel takes once it is made wider, and the share of the window it then may take. */
 private val WidePanelWidth = 760.dp
 private const val WIDE_PANEL_SHARE = 0.6f
+private const val DRAWER_MAX_SHARE = 0.85f
 
 /** Roughly what the event panel shows around the note field, which gets the rest of the window's height. */
 private val PanelHeightAroundEditor = 440.dp
@@ -164,7 +165,8 @@ fun MainScreen(
             .onKeyEvent { event ->
                 val plainKeyDown = event.type == KeyEventType.KeyDown && !event.isCtrlPressed && !event.isMetaPressed && !event.isAltPressed
                 val typing = editorFocused && panel != null
-                if (!plainKeyDown || typing || settingsOpen || confirmDiscard) return@onKeyEvent false
+                val shortcutsOff = typing || settingsOpen || confirmDiscard
+                if (!plainKeyDown || shortcutsOff) return@onKeyEvent false
                 when (event.key) {
                     Key.T -> panelViewModel.guard(weekViewModel::showToday)
                     Key.DirectionLeft -> panelViewModel.guard(weekViewModel::showPrevious)
@@ -302,7 +304,7 @@ fun MainScreen(
 
         if (!drawerDocked && drawerOpen) {
             Scrim(onClick = { drawerChoice = false })
-            drawer(Modifier.width(minOf(DrawerWidth, maxWidth * 0.85f)).align(Alignment.TopStart))
+            drawer(Modifier.width(minOf(DrawerWidth, maxWidth * DRAWER_MAX_SHARE)).align(Alignment.TopStart))
         }
     }
 

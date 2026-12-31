@@ -43,19 +43,6 @@ import io.github.vooft.calencue.state.NoteTemplateState
 import io.github.vooft.calencue.state.NoteTemplateViewModel
 import io.github.vooft.calencue.state.SaveState
 
-/**
- * The reminder part of the settings.
- *
- * @property permissionDenied The user asked for reminders but the system does not allow notifications.
- * @property limitation What to know about reminders on this platform.
- */
-data class ReminderSettingsUi(
-    val enabled: Boolean,
-    val leadMinutes: Int,
-    val permissionDenied: Boolean = false,
-    val limitation: String? = null,
-)
-
 /** Week start, time format, theme and reminders; every choice applies at once. */
 @Composable
 fun SettingsDialog(settings: AppSettings, reminders: ReminderScheduler, templates: NoteTemplateViewModel, onDismiss: () -> Unit) {
@@ -272,13 +259,14 @@ private fun ReminderLeadOptions(leadMinutes: Int, onReminderLead: (Int) -> Unit)
 }
 
 private const val MAX_LEAD_DIGITS = 4
+private const val MINUTES_PER_HOUR = 60
 
 /** The custom lead time in [text], or `null` if it is not a number in the allowed range. */
 internal fun parseLeadMinutes(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it in AppSettings.REMINDER_LEAD_RANGE }
 
 internal fun leadLabel(minutes: Int): String = when (minutes) {
     1 -> "1 minute before"
-    60 -> "1 hour before"
+    MINUTES_PER_HOUR -> "1 hour before"
     else -> "$minutes minutes before"
 }
 

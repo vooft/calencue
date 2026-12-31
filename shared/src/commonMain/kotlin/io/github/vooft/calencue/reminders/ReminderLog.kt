@@ -13,7 +13,12 @@ import kotlinx.datetime.toLocalDateTime
  */
 
 /** A short tag that stays the same for an event, so that its log lines can be told apart. Shows neither title nor id. */
-internal fun eventTag(eventId: String): String = "#" + eventId.hashCode().toUInt().toString(16).padStart(8, '0').take(6)
+internal fun eventTag(eventId: String): String =
+    "#" + eventId.hashCode().toUInt().toString(HEX_RADIX).padStart(HASH_HEX_DIGITS, '0').take(TAG_HEX_DIGITS)
+
+private const val HEX_RADIX = 16
+private const val HASH_HEX_DIGITS = 8
+private const val TAG_HEX_DIGITS = 6
 
 /** "16:20" for a time on the day of [now], "2026-12-31 09:00" for any other day. */
 internal fun logTime(instant: Instant, now: Instant, zone: TimeZone): String {

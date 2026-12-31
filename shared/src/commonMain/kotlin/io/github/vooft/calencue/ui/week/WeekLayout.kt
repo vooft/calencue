@@ -106,9 +106,11 @@ private class DaySpan(val event: CalendarEvent, val first: LocalDate, val last: 
 
 private val LocalDateTime.minuteOfDay: Int get() = hour * 60 + minute
 
+private val LocalDateTime.isMidnight: Boolean get() = minuteOfDay == 0 && second == 0 && nanosecond == 0
+
 /** The last date an interval touches; an interval ending exactly at midnight does not touch that day. */
 private fun lastOccupiedDate(start: LocalDateTime, end: LocalDateTime): LocalDate =
-    if (end.date > start.date && end.minuteOfDay == 0 && end.second == 0 && end.nanosecond == 0) {
+    if (end.date > start.date && end.isMidnight) {
         end.date.minus(1, DateTimeUnit.DAY)
     } else {
         end.date

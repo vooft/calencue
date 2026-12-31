@@ -22,6 +22,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Static analysis of every source set, the iOS ones included; nothing is compiled for it.
+          - name: Code quality
+            os: ubuntu-latest
+            tasks: "detekt"
           - name: Desktop
             os: ubuntu-latest
             tasks: ":shared:jvmTest :shared:jvmJar :desktopApp:build"

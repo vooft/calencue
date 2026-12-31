@@ -83,7 +83,7 @@ private fun mapOutsideCode(markdown: String, transform: (String) -> String): Str
         val open = fence
         when {
             open != null -> {
-                if (marker != null && marker[0] == open[0] && marker.length >= open.length && line.trim().all { it == open[0] }) fence = null
+                if (marker != null && closesFence(line, marker, open)) fence = null
                 line
             }
             marker != null -> {
@@ -94,6 +94,10 @@ private fun mapOutsideCode(markdown: String, transform: (String) -> String): Str
         }
     }
 }
+
+/** Whether [line], which starts with [marker], ends the code block that [open] began. */
+private fun closesFence(line: String, marker: String, open: String): Boolean =
+    marker[0] == open[0] && marker.length >= open.length && line.trim().all { it == open[0] }
 
 private fun mapOutsideCodeSpans(line: String, transform: (String) -> String): String {
     if ('`' !in line) return transform(line)
@@ -109,11 +113,11 @@ private fun mapOutsideCodeSpans(line: String, transform: (String) -> String): St
         val close = closingBackticks(line, runEnd, runEnd - index)
         if (close < 0) {
             index = runEnd
-            continue
+        } else {
+            result.append(transform(line.substring(textStart, index))).append(line, index, close)
+            textStart = close
+            index = close
         }
-        result.append(transform(line.substring(textStart, index))).append(line, index, close)
-        textStart = close
-        index = close
     }
     return result.append(transform(line.substring(textStart))).toString()
 }

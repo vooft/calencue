@@ -312,97 +312,97 @@ class NotesStore(
 
         /** One atomic batch that names the tab, writes the header and makes the sheet pleasant to read by hand. */
         fun initialisationRequests(sheetId: Int): List<JsonObject> = buildList {
-            add(
-                buildJsonObject {
-                    putJsonObject("updateSheetProperties") {
-                        putJsonObject("properties") {
-                            put("sheetId", sheetId)
-                            put("title", NoteRowCodec.SHEET_TITLE)
-                            putJsonObject("gridProperties") { put("frozenRowCount", 1) }
-                        }
-                        put("fields", "title,gridProperties.frozenRowCount")
-                    }
-                },
-            )
-            add(
-                buildJsonObject {
-                    putJsonObject("updateCells") {
-                        putJsonObject("start") {
-                            put("sheetId", sheetId)
-                            put("rowIndex", 0)
-                            put("columnIndex", 0)
-                        }
-                        putJsonArray("rows") {
-                            add(
-                                buildJsonObject {
-                                    put(
-                                        "values",
-                                        buildJsonArray {
-                                            NoteRowCodec.HEADER.forEach { title ->
-                                                add(
-                                                    buildJsonObject {
-                                                        putJsonObject("userEnteredValue") { put("stringValue", title) }
-                                                        putJsonObject("userEnteredFormat") {
-                                                            putJsonObject("textFormat") { put("bold", true) }
-                                                        }
-                                                    },
-                                                )
-                                            }
-                                        },
-                                    )
+            add(nameTabRequest(sheetId))
+            add(headerRowRequest(sheetId))
+            add(plainTextCellsRequest(sheetId))
+            COLUMN_WIDTHS.forEachIndexed { column, width -> add(columnWidthRequest(sheetId, column, width)) }
+            add(editWarningRequest(sheetId))
+        }
+
+        private fun nameTabRequest(sheetId: Int): JsonObject = buildJsonObject {
+            putJsonObject("updateSheetProperties") {
+                putJsonObject("properties") {
+                    put("sheetId", sheetId)
+                    put("title", NoteRowCodec.SHEET_TITLE)
+                    putJsonObject("gridProperties") { put("frozenRowCount", 1) }
+                }
+                put("fields", "title,gridProperties.frozenRowCount")
+            }
+        }
+
+        private fun headerRowRequest(sheetId: Int): JsonObject = buildJsonObject {
+            putJsonObject("updateCells") {
+                putJsonObject("start") {
+                    put("sheetId", sheetId)
+                    put("rowIndex", 0)
+                    put("columnIndex", 0)
+                }
+                putJsonArray("rows") {
+                    add(
+                        buildJsonObject {
+                            put(
+                                "values",
+                                buildJsonArray {
+                                    NoteRowCodec.HEADER.forEach { title ->
+                                        add(
+                                            buildJsonObject {
+                                                putJsonObject("userEnteredValue") { put("stringValue", title) }
+                                                putJsonObject("userEnteredFormat") {
+                                                    putJsonObject("textFormat") { put("bold", true) }
+                                                }
+                                            },
+                                        )
+                                    }
                                 },
                             )
-                        }
-                        put("fields", "userEnteredValue,userEnteredFormat.textFormat.bold")
-                    }
-                },
-            )
-            add(
-                buildJsonObject {
-                    putJsonObject("repeatCell") {
-                        putJsonObject("range") {
-                            put("sheetId", sheetId)
-                            put("startColumnIndex", 0)
-                            put("endColumnIndex", NoteRowCodec.HEADER.size)
-                        }
-                        putJsonObject("cell") {
-                            putJsonObject("userEnteredFormat") {
-                                put("verticalAlignment", "TOP")
-                                put("wrapStrategy", "WRAP")
-                                putJsonObject("numberFormat") { put("type", "TEXT") }
-                            }
-                        }
-                        put("fields", "userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy,userEnteredFormat.numberFormat")
-                    }
-                },
-            )
-            COLUMN_WIDTHS.forEachIndexed { column, width ->
-                add(
-                    buildJsonObject {
-                        putJsonObject("updateDimensionProperties") {
-                            putJsonObject("range") {
-                                put("sheetId", sheetId)
-                                put("dimension", "COLUMNS")
-                                put("startIndex", column)
-                                put("endIndex", column + 1)
-                            }
-                            putJsonObject("properties") { put("pixelSize", width) }
-                            put("fields", "pixelSize")
-                        }
-                    },
-                )
+                        },
+                    )
+                }
+                put("fields", "userEnteredValue,userEnteredFormat.textFormat.bold")
             }
-            add(
-                buildJsonObject {
-                    putJsonObject("addProtectedRange") {
-                        putJsonObject("protectedRange") {
-                            putJsonObject("range") { put("sheetId", sheetId) }
-                            put("description", "Managed by CalenCue. Editing by hand can misplace notes.")
-                            put("warningOnly", true)
-                        }
+        }
+
+        /** Every cell is plain text, wrapped and aligned to the top. */
+        private fun plainTextCellsRequest(sheetId: Int): JsonObject = buildJsonObject {
+            putJsonObject("repeatCell") {
+                putJsonObject("range") {
+                    put("sheetId", sheetId)
+                    put("startColumnIndex", 0)
+                    put("endColumnIndex", NoteRowCodec.HEADER.size)
+                }
+                putJsonObject("cell") {
+                    putJsonObject("userEnteredFormat") {
+                        put("verticalAlignment", "TOP")
+                        put("wrapStrategy", "WRAP")
+                        putJsonObject("numberFormat") { put("type", "TEXT") }
                     }
-                },
-            )
+                }
+                put("fields", "userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy,userEnteredFormat.numberFormat")
+            }
+        }
+
+        private fun columnWidthRequest(sheetId: Int, column: Int, width: Int): JsonObject = buildJsonObject {
+            putJsonObject("updateDimensionProperties") {
+                putJsonObject("range") {
+                    put("sheetId", sheetId)
+                    put("dimension", "COLUMNS")
+                    put("startIndex", column)
+                    put("endIndex", column + 1)
+                }
+                putJsonObject("properties") { put("pixelSize", width) }
+                put("fields", "pixelSize")
+            }
+        }
+
+        /** Sheets warns before a hand edit, without forbidding it. */
+        private fun editWarningRequest(sheetId: Int): JsonObject = buildJsonObject {
+            putJsonObject("addProtectedRange") {
+                putJsonObject("protectedRange") {
+                    putJsonObject("range") { put("sheetId", sheetId) }
+                    put("description", "Managed by CalenCue. Editing by hand can misplace notes.")
+                    put("warningOnly", true)
+                }
+            }
         }
     }
 }

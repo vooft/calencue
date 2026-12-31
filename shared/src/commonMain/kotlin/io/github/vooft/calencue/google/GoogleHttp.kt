@@ -75,11 +75,7 @@ class GoogleHttp(
     }
 
     private suspend fun send(accountId: String, forceRefresh: Boolean, block: HttpRequestBuilder.() -> Unit): HttpResponse {
-        val token = when (val result = accounts.tokenFor(accountId, forceRefresh)) {
-            is TokenResult.Token -> result.value
-            TokenResult.NeedsSignIn -> throw GoogleApiException.Unauthorised()
-            is TokenResult.Failed -> throw GoogleApiException.Offline(result.cause)
-        }
+        val token = token(accountId, forceRefresh)
         return try {
             client.request {
                 block()
@@ -92,16 +88,23 @@ class GoogleHttp(
         }
     }
 
+    private suspend fun token(accountId: String, forceRefresh: Boolean): String =
+        when (val result = accounts.tokenFor(accountId, forceRefresh)) {
+            is TokenResult.Token -> result.value
+            TokenResult.NeedsSignIn -> throw GoogleApiException.Unauthorised()
+            is TokenResult.Failed -> throw GoogleApiException.Offline(result.cause)
+        }
+
     private suspend fun failure(response: HttpResponse): GoogleApiException {
         val status = response.status.value
         return when {
-            status == 404 -> GoogleApiException.NotFound()
-            status == 429 -> GoogleApiException.RateLimited()
-            status == 403 -> {
+            status == NOT_FOUND -> GoogleApiException.NotFound()
+            status == TOO_MANY_REQUESTS -> GoogleApiException.RateLimited()
+            status == FORBIDDEN -> {
                 val reason = errorReason(response)
                 if (reason in RATE_LIMIT_REASONS) GoogleApiException.RateLimited() else GoogleApiException.Forbidden(reason)
             }
-            status >= 500 -> GoogleApiException.Server(status)
+            status >= FIRST_SERVER_ERROR -> GoogleApiException.Server(status)
             else -> GoogleApiException.Unexpected(status)
         }
     }
@@ -119,18 +122,27 @@ class GoogleHttp(
 
     private companion object {
         val RATE_LIMIT_REASONS = setOf("rateLimitExceeded", "userRateLimitExceeded", "RESOURCE_EXHAUSTED")
+        const val FORBIDDEN = 403
+        const val NOT_FOUND = 404
+        const val TOO_MANY_REQUESTS = 429
+        const val FIRST_SERVER_ERROR = 500
     }
 }
 
 /** Percent-encodes [value] for use as one URL path segment; only RFC 3986 unreserved characters are kept. */
 fun encodePathSegment(value: String): String = buildString {
     for (byte in value.encodeToByteArray()) {
-        val char = (byte.toInt() and 0xFF).toChar()
-        if (char in 'A'..'Z' || char in 'a'..'z' || char in '0'..'9' || char in "-._~") {
+        val char = (byte.toInt() and BYTE_MASK).toChar()
+        if (isUnreserved(char)) {
             append(char)
         } else {
             append('%')
-            append((byte.toInt() and 0xFF).toString(16).uppercase().padStart(2, '0'))
+            append((byte.toInt() and BYTE_MASK).toString(HEX_RADIX).uppercase().padStart(2, '0'))
         }
     }
 }
+
+private fun isUnreserved(char: Char): Boolean = char in 'A'..'Z' || char in 'a'..'z' || char in '0'..'9' || char in "-._~"
+
+private const val BYTE_MASK = 0xFF
+private const val HEX_RADIX = 16

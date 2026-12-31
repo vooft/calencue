@@ -59,10 +59,13 @@ fun main(args: Array<String>) {
             icon = windowIcon,
             state = rememberWindowState(size = DpSize(1280.dp, 860.dp)),
         ) {
-            window.minimumSize = Dimension(360, 480)
+            window.minimumSize = Dimension(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
             App()
         }
         if (windowIcon != null && isTraySupported && DesktopNotifications.prefersTray) ReminderTray(windowIcon, onQuit = ::exitApplication)
         if (TEST_REMINDER_ARGUMENT in args) LaunchedEffect(Unit) { sendTestReminder(Clock.System, PrintLogger) }
     }
 }
+
+private const val MIN_WINDOW_WIDTH = 360
+private const val MIN_WINDOW_HEIGHT = 480

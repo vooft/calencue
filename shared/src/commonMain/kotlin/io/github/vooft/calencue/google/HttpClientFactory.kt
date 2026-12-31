@@ -18,6 +18,8 @@ val AppJson: Json = Json {
 }
 
 private const val TOO_MANY_REQUESTS = 429
+private const val REQUEST_TIMEOUT_MS = 30_000L
+private const val CONNECT_TIMEOUT_MS = 10_000L
 private val SERVER_ERRORS = setOf(500, 502, 503, 504)
 
 /** Methods whose requests can be sent twice without a second effect. */
@@ -34,8 +36,8 @@ fun createHttpClient(engine: HttpClientEngine, json: Json = AppJson, retryBaseDe
         expectSuccess = false
         install(ContentNegotiation) { json(json) }
         install(HttpTimeout) {
-            requestTimeoutMillis = 30_000
-            connectTimeoutMillis = 10_000
+            requestTimeoutMillis = REQUEST_TIMEOUT_MS
+            connectTimeoutMillis = CONNECT_TIMEOUT_MS
         }
         install(HttpRequestRetry) {
             maxRetries = MAX_RETRIES

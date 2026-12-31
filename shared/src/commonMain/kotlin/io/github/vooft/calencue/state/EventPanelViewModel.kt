@@ -167,19 +167,7 @@ class EventPanelViewModel(
     private fun write(event: CalendarEvent, text: String, closeWhenStored: Boolean) {
         _state.update { if (it?.event?.id == event.id) it.copy(saveState = SaveState.Saving) else it }
         scope.launch {
-            val accountId = accounts.state.value.activeAccountId
-            val outcome: SaveState = try {
-                checkNotNull(accountId) { "No active account" }
-                if (notes.save(accountId, event, text).createdNewSheet) _sheetRecreated.value = true
-                SaveState.Saved
-            } catch (e: GoogleApiException) {
-                logger.warn("Could not save the note", e)
-                SaveState.Failed(messageFor(e))
-            } catch (_: NotesUnavailableException) {
-                SaveState.Failed("The notes spreadsheet has an unexpected layout, so the note was not saved.")
-            } catch (_: IllegalStateException) {
-                SaveState.Failed("Sign in to save the note.")
-            }
+            val outcome = store(event, text)
             val stored = if (text.isBlank()) "" else text
             _state.update { current ->
                 when {
@@ -199,6 +187,22 @@ class EventPanelViewModel(
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun store(event: CalendarEvent, text: String): SaveState {
+        val accountId = accounts.state.value.activeAccountId
+        return try {
+            checkNotNull(accountId) { "No active account" }
+            if (notes.save(accountId, event, text).createdNewSheet) _sheetRecreated.value = true
+            SaveState.Saved
+        } catch (e: GoogleApiException) {
+            logger.warn("Could not save the note", e)
+            SaveState.Failed(messageFor(e))
+        } catch (_: NotesUnavailableException) {
+            SaveState.Failed("The notes spreadsheet has an unexpected layout, so the note was not saved.")
+        } catch (_: IllegalStateException) {
+            SaveState.Failed("Sign in to save the note.")
         }
     }
 

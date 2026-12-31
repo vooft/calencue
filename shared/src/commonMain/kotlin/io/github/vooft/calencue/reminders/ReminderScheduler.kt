@@ -12,6 +12,7 @@ import io.github.vooft.calencue.notes.NotesStore
 import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.util.Logger
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -303,13 +304,28 @@ class ReminderScheduler(
         }
         changes.lines.forEach { logger.info("Reminders: $it") }
 
+        logEventsWithoutReminder(reminders, notedEvents, lead, now)
+        logNotesWithoutEvent(known, noted)
+
+        val delta = if (changes.lines.isEmpty()) "no changes" else "${changes.added} new, ${changes.changed} changed, ${changes.removed} removed"
+        val next = reminders.firstOrNull()?.let { ", the next in ${(it.fireAt - now).inWholeMinutes} min" }.orEmpty()
+        logger.info("Reminders: ${reminders.size} scheduled ($delta)$next")
+    }
+
+    private fun logEventsWithoutReminder(
+        reminders: List<Reminder>,
+        notedEvents: Map<String, CalendarEvent>,
+        lead: Duration,
+        now: Instant,
+    ) {
         val planned = reminders.mapTo(HashSet()) { it.eventId }
         val without = notedEvents.values.filterNot { it.id in planned }.associate { it.id to noReminderReason(it, lead, now) }
         for ((eventId, reason) in without) {
             // A reminder that was just removed has given its reason above.
-            if (unscheduled[eventId] == reason || eventId in scheduled) continue
+            val alreadySaid = unscheduled[eventId] == reason || eventId in scheduled
             // Known to be too close already; that it has begun since is no news.
-            if (reason == NoReminder.STARTED && eventId in unscheduled) continue
+            val startedSince = reason == NoReminder.STARTED && eventId in unscheduled
+            if (alreadySaid || startedSince) continue
             val event = notedEvents.getValue(eventId)
             val start = (event.time as? EventTime.Timed)?.start?.let { " starting ${logTime(it, now, zone)}" }.orEmpty()
             logger.info(
@@ -318,7 +334,9 @@ class ReminderScheduler(
             )
         }
         unscheduled = without
+    }
 
+    private fun logNotesWithoutEvent(known: List<String>, noted: Map<String, Set<String>>) {
         // Only for accounts whose events have been looked up; before that every note would count.
         val orphans = known.sumOf { accountId ->
             val events = upcoming[accountId] ?: return@sumOf 0
@@ -332,10 +350,6 @@ class ReminderScheduler(
                     "(over, more than ${HORIZON.inWholeDays} days ahead, or in a hidden calendar)",
             )
         }
-
-        val delta = if (changes.lines.isEmpty()) "no changes" else "${changes.added} new, ${changes.changed} changed, ${changes.removed} removed"
-        val next = reminders.firstOrNull()?.let { ", the next in ${(it.fireAt - now).inWholeMinutes} min" }.orEmpty()
-        logger.info("Reminders: ${reminders.size} scheduled ($delta)$next")
     }
 
     /** Everything a plan depends on apart from the calendar data. */
