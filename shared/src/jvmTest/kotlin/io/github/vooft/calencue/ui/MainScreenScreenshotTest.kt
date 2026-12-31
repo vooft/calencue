@@ -78,7 +78,14 @@ class MainScreenScreenshotTest : FunSpec({
         signIn(TestAccount)
     }
 
-    fun StateFixture.render(name: String, width: Int, height: Int, dark: Boolean = false, drawerOpen: Boolean? = null) =
+    fun StateFixture.render(
+        name: String,
+        width: Int,
+        height: Int,
+        dark: Boolean = false,
+        drawerOpen: Boolean? = null,
+        panelWide: Boolean = false,
+    ) =
         renderScreenshot(name, width, height) {
             CalenCueTheme(darkTheme = dark) {
                 Surface(Modifier.fillMaxSize()) {
@@ -92,6 +99,7 @@ class MainScreenScreenshotTest : FunSpec({
                         clock = clock,
                         zone = zone,
                         initialDrawerOpen = drawerOpen,
+                        initialPanelWide = panelWide,
                     )
                 }
             }
@@ -119,6 +127,7 @@ class MainScreenScreenshotTest : FunSpec({
                     "- [x] Bring last quarter's numbers\n- [ ] Book the room\n\n1. Costs\n2. People\n\n> Keep it short\n\n<https://example.com/plan>",
             )
             f.render("main-wide-note-formatted", 1440, 900).length() shouldBeGreaterThan 10_000
+            f.render("main-wide-note-wide-panel", 1440, 900, panelWide = true).length() shouldBeGreaterThan 10_000
             f.panel.state.value?.draft?.startsWith("# Agenda") shouldBe true
             f.settings.setNoteEditorMode(NoteEditorMode.MARKDOWN)
             f.render("main-wide-note-markdown", 1440, 900).length() shouldBeGreaterThan 10_000

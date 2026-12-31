@@ -50,6 +50,19 @@ class NoteMarkdownTest : FunSpec({
         tidyEditorMarkdown(text) shouldBe text
     }
 
+    test("a typed link address is completed, and what cannot be one is refused") {
+        normalizeLinkAddress(" https://example.com/a?b=1 ") shouldBe "https://example.com/a?b=1"
+        normalizeLinkAddress("HTTP://example.com") shouldBe "HTTP://example.com"
+        normalizeLinkAddress("example.com/plan") shouldBe "https://example.com/plan"
+        normalizeLinkAddress("localhost:8080/x") shouldBe "https://localhost:8080/x"
+        normalizeLinkAddress("me@example.com") shouldBe "mailto:me@example.com"
+        normalizeLinkAddress("mailto:me@example.com") shouldBe "mailto:me@example.com"
+        normalizeLinkAddress("example.com/user@host") shouldBe "https://example.com/user@host"
+        for (refused in listOf("", "   ", "two words", "https://", "mailto:nobody", "ftp://example.com", "a(b)", "x<y", "say \"hi\"")) {
+            normalizeLinkAddress(refused) shouldBe null
+        }
+    }
+
     test("empty lines and spaces at the end are dropped") {
         tidyEditorMarkdown("text\n\n<br>\n<br>\n ") shouldBe "text"
         tidyEditorMarkdown("one\n\n<br>\ntwo  \n") shouldBe "one\n\n<br>\ntwo"

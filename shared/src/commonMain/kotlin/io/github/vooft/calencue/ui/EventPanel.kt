@@ -41,6 +41,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.vooft.calencue.domain.Note
 import io.github.vooft.calencue.domain.ResponseStatus
@@ -52,6 +53,9 @@ import io.github.vooft.calencue.state.SaveState
 import io.github.vooft.calencue.ui.icons.AppIcons
 import kotlinx.datetime.TimeZone
 
+/** How tall the note field may grow where the height of the window is not taken into account. */
+val DefaultEditorMaxHeight: Dp = 360.dp
+
 /** The counter appears once the note is this close to the limit. */
 private const val COUNTER_THRESHOLD = Note.MAX_LENGTH - 5_000
 
@@ -60,6 +64,9 @@ private const val COUNTER_THRESHOLD = Note.MAX_LENGTH - 5_000
  *
  * @param calendarName Name of the calendar the event belongs to, if known.
  * @param editorMode Whether the note is edited formatted or as Markdown source.
+ * @param editorMaxHeight How tall the note field may grow before it scrolls.
+ * @param isWide Whether the panel currently takes the wider of its two widths.
+ * @param onToggleWide Switches between the two widths; null where the panel has only one.
  * @param onEditorFocusChange Tells the screen whether typing currently goes into the note.
  */
 @Composable
@@ -77,6 +84,9 @@ fun EventPanel(
     onOpenUrl: (String) -> Unit,
     onEditorFocusChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    editorMaxHeight: Dp = DefaultEditorMaxHeight,
+    isWide: Boolean = false,
+    onToggleWide: (() -> Unit)? = null,
 ) {
     val event = state.event
     var confirmDelete by remember(event.id) { mutableStateOf(false) }
@@ -92,6 +102,15 @@ fun EventPanel(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = 12.dp, top = 10.dp, end = 4.dp),
                 )
+                if (onToggleWide != null) {
+                    IconButton(onClick = onToggleWide) {
+                        Icon(
+                            if (isWide) AppIcons.CloseFullscreen else AppIcons.OpenInFull,
+                            contentDescription = if (isWide) "Make the panel narrower" else "Make the panel wider",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
                 IconButton(onClick = onClose) { Icon(AppIcons.Close, contentDescription = "Close") }
             }
 
@@ -136,7 +155,7 @@ fun EventPanel(
                     modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
                     fieldModifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 360.dp)
+                        .heightIn(max = editorMaxHeight)
                         .onFocusChanged { onEditorFocusChange(it.hasFocus) }
                         .onPreviewKeyEvent { key ->
                             val isSaveShortcut = key.type == KeyEventType.KeyDown && key.key == Key.Enter && (key.isCtrlPressed || key.isMetaPressed)
