@@ -42,6 +42,7 @@ fun AppRoot() {
                 weekViewModel = koinInject(),
                 panelViewModel = koinInject(),
                 accountsViewModel = accounts,
+                templateViewModel = koinInject(),
                 settings = koinInject(),
                 reminders = reminders,
                 notesLoadFailed = coordinator.notesLoadFailed,

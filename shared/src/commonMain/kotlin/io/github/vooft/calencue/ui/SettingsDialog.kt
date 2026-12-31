@@ -19,6 +19,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,13 +29,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.vooft.calencue.domain.Note
 import io.github.vooft.calencue.domain.TimeFormat
 import io.github.vooft.calencue.domain.WeekdayNames
 import io.github.vooft.calencue.reminders.Reminder
 import io.github.vooft.calencue.reminders.ReminderScheduler
 import io.github.vooft.calencue.settings.AppSettings
+import io.github.vooft.calencue.settings.NoteEditorMode
 import io.github.vooft.calencue.settings.ThemeMode
+import io.github.vooft.calencue.state.NoteTemplateState
+import io.github.vooft.calencue.state.NoteTemplateViewModel
+import io.github.vooft.calencue.state.SaveState
 
 /**
  * The reminder part of the settings.
@@ -51,13 +58,16 @@ data class ReminderSettingsUi(
 
 /** Week start, time format, theme and reminders; every choice applies at once. */
 @Composable
-fun SettingsDialog(settings: AppSettings, reminders: ReminderScheduler, onDismiss: () -> Unit) {
+fun SettingsDialog(settings: AppSettings, reminders: ReminderScheduler, templates: NoteTemplateViewModel, onDismiss: () -> Unit) {
     val weekStart by settings.weekStart.collectAsState()
     val timeFormat by settings.timeFormat.collectAsState()
     val theme by settings.theme.collectAsState()
     val remindersEnabled by settings.remindersEnabled.collectAsState()
     val reminderLead by settings.reminderLeadMinutes.collectAsState()
     val permissionDenied by reminders.permissionDenied.collectAsState()
+    val template by templates.state.collectAsState()
+    val noteEditorMode by settings.noteEditorMode.collectAsState()
+    var editingTemplate by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -82,9 +92,54 @@ fun SettingsDialog(settings: AppSettings, reminders: ReminderScheduler, onDismis
                     onRemindersEnabled = reminders::setEnabled,
                     onReminderLead = reminders::setLeadMinutes,
                     onTestReminder = reminders::sendTest,
+                    template = template,
+                    onEditTemplate = { editingTemplate = true },
                 )
             }
         },
+    )
+
+    if (editingTemplate) {
+        NoteTemplateDialog(
+            state = template,
+            editorMode = noteEditorMode,
+            onSave = templates::save,
+            onDismiss = {
+                templates.acknowledge()
+                editingTemplate = false
+            },
+        )
+    }
+}
+
+/** Edits the text that new notes start with. It closes itself once the text is stored. */
+@Composable
+fun NoteTemplateDialog(state: NoteTemplateState, editorMode: NoteEditorMode, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var draft by remember { mutableStateOf(state.template) }
+    val saving = state.saveState == SaveState.Saving
+    LaunchedEffect(state.saveState) { if (state.saveState == SaveState.Saved) onDismiss() }
+
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text("Note template") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                NoteEditor(
+                    draft = draft,
+                    onDraftChange = { draft = it.take(Note.MAX_LENGTH) },
+                    mode = editorMode,
+                    enabled = !saving,
+                    placeholder = "What a new note starts with",
+                    modifier = Modifier.fillMaxWidth(),
+                    fieldModifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                )
+                (state.saveState as? SaveState.Failed)?.let { Hint(it.message, isError = true) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(draft) }, enabled = !saving && draft != state.template) { Text(if (saving) "Saving…" else "Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") } },
     )
 }
 
@@ -102,6 +157,8 @@ fun SettingsContent(
     onRemindersEnabled: (Boolean) -> Unit = {},
     onReminderLead: (Int) -> Unit = {},
     onTestReminder: () -> Unit = {},
+    template: NoteTemplateState? = null,
+    onEditTemplate: () -> Unit = {},
 ) {
     Column {
         Group("Week starts on")
@@ -115,6 +172,23 @@ fun SettingsContent(
         Option("Same as the system", selected = theme == ThemeMode.SYSTEM) { onTheme(ThemeMode.SYSTEM) }
         Option("Light", selected = theme == ThemeMode.LIGHT) { onTheme(ThemeMode.LIGHT) }
         Option("Dark", selected = theme == ThemeMode.DARK) { onTheme(ThemeMode.DARK) }
+
+        if (template?.accountEmail != null) {
+            Group("Note template")
+            Hint(
+                "A new note starts with this text. It is kept in the notes spreadsheet of ${template.accountEmail}, " +
+                    "so all your devices use it.",
+            )
+            Text(
+                template.template.ifBlank { "No template" },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (template.template.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(vertical = 4.dp),
+            )
+            TextButton(onClick = onEditTemplate, enabled = template.canEdit) { Text(if (template.template.isBlank()) "Add a template" else "Edit the template") }
+        }
 
         if (reminders != null) {
             Group("Reminders")

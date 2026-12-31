@@ -68,6 +68,7 @@ documents.
 | D16 | iOS verification | Simulator only for now | No Apple developer team or device provisioning needed in v1 |
 | D17 | Reminders (2026-12-30) | Local notifications only, no server; only for events with a note; one lead time from settings; the notification shows the event title and time and never the note text; Android, iOS and desktop, where desktop reminds only while the app is running | No push service; a change made elsewhere reaches a closed app only at its next background refresh |
 | D18 | Markdown notes (2026-12-31) | A note's text is Markdown source; it is edited formatted (the `richeditor-compose` library) or as source, a preference kept per device. This replaces "plain text, permanently" in D9 | Storage is unchanged: still one cell of text, and notes written as plain text stay valid. The formatted editor writes Markdown its own way, so it only replaces the text once something is edited there, and HTML tags and character references in a note are shown as text. Images are not loaded |
+| D19 | Note template (2026-12-31) | One text per account that a new note starts with, kept in a second tab, "Settings", of the account's notes spreadsheet | Every device of the account uses the same template without a server. The tab holds name and value rows, so later shared settings need no new storage. Per-device preferences stay on the device |
 
 ---
 
@@ -298,8 +299,8 @@ Known gaps, accepted for v1:
 
 ### 8.2 The sheet
 
-A single tab named **Notes**. Row 1 is a frozen header; every later row is one
-note.
+The tab named **Notes** holds the notes. Row 1 is a frozen header; every later
+row is one note. A second tab, **Settings**, is described in 8.5.
 
 | Column | Header | Content | Example |
 |---|---|---|---|
@@ -350,6 +351,25 @@ to do.
 Step 2 is re-run on every save rather than trusting row numbers from an earlier
 read, which shrinks the window in which another client could have changed the
 sheet to a single request round-trip.
+
+### 8.5 The settings tab
+
+What the devices of an account share besides the notes is kept in a second tab
+named **Settings** (D19). Row 1 is a frozen header, "Setting" and "Value"; every
+later row is one setting, found by its name in column A. The only setting so far
+is `Note template`: the Markdown text that the editor of an event without a
+note starts with.
+
+- The tab is added by the first save of a setting; a spreadsheet without it
+  simply has no settings. Reading the notes reads this tab as well, in a second
+  request.
+- A setting is written to the row that already has its name, or to the row
+  after the last one. Rows are never deleted or reordered, and a row with a
+  name the app does not know is left alone. A blank value means "not set".
+- Values are written raw and hold at most 50,000 characters, like notes.
+- Saving is last write wins, like notes.
+- The template is only put into the editor; it becomes a note when it is saved.
+  An editor that shows nothing but the template has no unsaved changes.
 
 ---
 

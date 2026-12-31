@@ -917,6 +917,11 @@ Note editor:
   lasts until the app is closed.
 - Under it: "Last saved" with the note's update time, and a character counter
   that appears from 45,000 characters. Input beyond 50,000 is rejected.
+- An event without a note opens with the account's note template as the draft
+  (`EventPanelState.prefill`). An untouched template is not an unsaved change:
+  nothing is asked when the panel closes, and nothing is stored unless Save is
+  pressed. A template that arrives or changes while the panel is open replaces
+  the draft only if nothing was typed.
 - **Save** is enabled when the draft differs from the saved text. `Ctrl+Enter`
   or `Cmd+Enter` saves.
 - **Delete note** appears when a saved note exists and asks for confirmation.
@@ -939,6 +944,11 @@ Note editor:
 - Week starts on: Monday, Sunday or Saturday.
 - Time format: 24-hour or 12-hour.
 - Theme: system, light or dark.
+- Note template, shown once an account is signed in: the template of the
+  active account, with a button that opens a dialog to edit it in the note
+  editor. `NoteTemplateViewModel` reads it from `NotesState.Loaded.template`
+  and stores it with `NotesStore.saveTemplate`; the dialog closes when the
+  save has succeeded and shows the reason when it has not.
 - Reminders, hidden on the web: a switch "Notify me before events that have a
   note"; while it is on, the lead time (1, 5, 10 or 30 minutes, 1 hour, or "Custom"
   with a field for any whole number of minutes from 1 to 1440); a

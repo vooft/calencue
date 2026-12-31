@@ -33,20 +33,24 @@ sealed interface SaveState {
  *
  * @property savedText The note as stored in the spreadsheet; empty if there is none.
  * @property draft What the editor shows.
+ * @property prefill The template the draft of an event without a note starts with; empty if the event has a note.
  * @property notesAvailable `false` while the notes spreadsheet cannot be used; the editor is read-only then.
  */
 data class EventPanelState(
     val event: CalendarEvent,
     val savedText: String = "",
     val draft: String = "",
+    val prefill: String = "",
     val saveState: SaveState = SaveState.Idle,
     val notesAvailable: Boolean = true,
 ) {
-    val isDirty: Boolean get() = draft != savedText
+    /** Whether the draft holds something typed that is not stored. A template nobody has touched is not. */
+    val isDirty: Boolean get() = draft != savedText.ifEmpty { prefill }
 
     val isSaving: Boolean get() = saveState == SaveState.Saving
 
-    val canSave: Boolean get() = isDirty && !isSaving && notesAvailable
+    /** A template that was not touched can be saved as the note. */
+    val canSave: Boolean get() = draft != savedText && !isSaving && notesAvailable
 
     val canDelete: Boolean get() = savedText.isNotEmpty() && !isSaving && notesAvailable
 }
@@ -119,7 +123,7 @@ class EventPanelViewModel(
     fun discardChanges() {
         val action = pendingAction
         dropConfirmation()
-        _state.update { it?.copy(draft = it.savedText, saveState = SaveState.Idle) }
+        _state.update { it?.copy(draft = it.savedText.ifEmpty { it.prefill }, saveState = SaveState.Idle) }
         action?.invoke()
     }
 
@@ -149,7 +153,14 @@ class EventPanelViewModel(
 
     private suspend fun open(event: CalendarEvent) {
         val saved = savedText(event.id)
-        _state.value = EventPanelState(event, savedText = saved, draft = saved, notesAvailable = latestNotes !is NotesState.Unavailable)
+        val prefill = if (saved.isEmpty()) template() else ""
+        _state.value = EventPanelState(
+            event = event,
+            savedText = saved,
+            draft = saved.ifEmpty { prefill },
+            prefill = prefill,
+            notesAvailable = latestNotes !is NotesState.Unavailable,
+        )
         reloadIfStale()
     }
 
@@ -176,7 +187,16 @@ class EventPanelViewModel(
                     outcome != SaveState.Saved -> current.copy(saveState = outcome)
                     closeWhenStored && current.draft == text -> null
                     // Typing may have continued while the save was running; such a draft is kept.
-                    else -> current.copy(savedText = stored, draft = if (current.draft == text) stored else current.draft, saveState = outcome)
+                    else -> {
+                        // After a delete the old text stays as a draft; an editor that was empty gets the template again.
+                        val prefill = if (stored.isEmpty()) template() else ""
+                        current.copy(
+                            savedText = stored,
+                            draft = if (current.draft == text) stored.ifEmpty { prefill } else current.draft,
+                            prefill = prefill,
+                            saveState = outcome,
+                        )
+                    }
                 }
             }
         }
@@ -192,7 +212,12 @@ class EventPanelViewModel(
                 else -> {
                     val saved = notesState.notes[current.event.id]?.text.orEmpty()
                     // An untouched editor follows the spreadsheet; a draft in progress is never replaced.
-                    current.copy(savedText = saved, draft = if (current.isDirty) current.draft else saved, notesAvailable = true)
+                    if (current.isDirty) {
+                        current.copy(savedText = saved, notesAvailable = true)
+                    } else {
+                        val prefill = if (saved.isEmpty()) notesState.template else ""
+                        current.copy(savedText = saved, draft = saved.ifEmpty { prefill }, prefill = prefill, notesAvailable = true)
+                    }
                 }
             }
         }
@@ -211,6 +236,8 @@ class EventPanelViewModel(
     }
 
     private fun savedText(eventId: String): String = (latestNotes as? NotesState.Loaded)?.notes?.get(eventId)?.text.orEmpty()
+
+    private fun template(): String = (latestNotes as? NotesState.Loaded)?.template.orEmpty()
 
     private fun dropConfirmation() {
         pendingAction = null

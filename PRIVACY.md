@@ -25,7 +25,8 @@ in your Drive other than the ones it created.
 | Sign-in tokens | Desktop: the Java user preferences of your OS account, not encrypted. iOS: the Keychain, on this device only, readable by the app also while the phone is locked so that reminders can be refreshed in the background. Android: held by Google Play services, not by the app. Web: the browser's local storage, valid for about an hour |
 
 Alongside each note the spreadsheet row holds the event's start, title, id and
-calendar id, so that the sheet is readable on its own.
+calendar id, so that the sheet is readable on its own. If you set a note template, its text is kept
+in a second tab of the same spreadsheet, named "Settings".
 
 ## Reminders
 

@@ -29,8 +29,11 @@ enum class NotesProblem {
 sealed interface NotesState {
     data object NotLoaded : NotesState
 
-    /** @property notes Non-blank notes by event id. */
-    data class Loaded(val notes: Map<String, Note>, val loadedAt: Instant) : NotesState
+    /**
+     * @property notes Non-blank notes by event id.
+     * @property template The text a new note starts with; empty if there is none.
+     */
+    data class Loaded(val notes: Map<String, Note>, val loadedAt: Instant, val template: String = "") : NotesState
 
     data class Unavailable(val reason: NotesProblem, val sheetUrl: String?) : NotesState
 }
@@ -102,12 +105,58 @@ class NotesStore(
         SaveResult(createdNewSheet = spreadsheetIds.containsKey(accountId) && lostSheets.remove(accountId))
     }
 
-    private suspend fun write(accountId: String, event: CalendarEvent, text: String) {
-        val blank = text.isBlank()
+    /**
+     * Stores [text] as what a new note of [accountId] starts with, for all of the account's devices; blank text
+     * removes the template.
+     *
+     * @throws GoogleApiException if Google cannot be reached or rejects the call.
+     * @throws NotesUnavailableException if the sheet's layout is not recognised.
+     * @throws IllegalArgumentException if [text] is longer than a cell can hold.
+     */
+    suspend fun saveTemplate(accountId: String, text: String): SaveResult = mutex.withLock {
+        require(text.length <= Note.MAX_LENGTH) { "A template can be at most ${Note.MAX_LENGTH} characters long" }
+        if (stateFlow(accountId).value is NotesState.NotLoaded || !knownSheetAvailable(accountId)) loadLocked(accountId)
+        if (stateFlow(accountId).value is NotesState.Unavailable) throw NotesUnavailableException()
+
+        try {
+            writeTemplate(accountId, text)
+        } catch (_: GoogleApiException.NotFound) {
+            spreadsheetIds.remove(accountId)
+            lostSheets += accountId
+            loadLocked(accountId)
+            if (stateFlow(accountId).value is NotesState.Unavailable) throw NotesUnavailableException()
+            writeTemplate(accountId, text)
+        }
+        SaveResult(createdNewSheet = spreadsheetIds.containsKey(accountId) && lostSheets.remove(accountId))
+    }
+
+    private suspend fun writeTemplate(accountId: String, text: String) {
+        val stored = if (text.isBlank()) "" else text
+        val (spreadsheetId, _) = readyForWriting(accountId, createIfMissing = stored.isNotEmpty()) ?: return
+        var names = readRows(accountId, spreadsheetId, SheetSettings.NAMES_RANGE)
+        if (names == null) {
+            if (stored.isEmpty()) return
+            sheets.batchUpdate(accountId, spreadsheetId, listOf(addSettingsTabRequest()))
+            sheets.writeRow(accountId, spreadsheetId, SheetSettings.HEADER_RANGE, SheetSettings.HEADER)
+            names = listOf(listOf(SheetSettings.HEADER.first()))
+        }
+        val rowNumber = SheetSettings.rowNumber(names, SheetSettings.NOTE_TEMPLATE)
+        sheets.writeRow(accountId, spreadsheetId, SheetSettings.rowRange(rowNumber), listOf(SheetSettings.NOTE_TEMPLATE, stored))
+
+        val flow = stateFlow(accountId)
+        val current = flow.value as? NotesState.Loaded
+        flow.value = NotesState.Loaded(current?.notes.orEmpty(), current?.loadedAt ?: clock.now(), stored)
+    }
+
+    /**
+     * The spreadsheet of [accountId] with its "Notes" tab in place, and the event ids that tab holds. The file is
+     * created if there is none and [createIfMissing] is set; otherwise the result is then `null`.
+     */
+    private suspend fun readyForWriting(accountId: String, createIfMissing: Boolean): Pair<String, List<List<String>>>? {
         var spreadsheetId = locate(accountId)
         var eventIds: List<List<String>>? = null
         if (spreadsheetId == null) {
-            if (blank) return
+            if (!createIfMissing) return null
             spreadsheetId = drive.createNotesFile(accountId).id
             // Remembered before it is initialised, so that a retry after a failure continues with this file.
             spreadsheetIds[accountId] = spreadsheetId
@@ -120,6 +169,12 @@ class NotesStore(
             if (!initialiseIfUntouched(accountId, spreadsheetId)) throw NotesUnavailableException()
             eventIds = emptyList()
         }
+        return spreadsheetId to eventIds
+    }
+
+    private suspend fun write(accountId: String, event: CalendarEvent, text: String) {
+        val blank = text.isBlank()
+        val (spreadsheetId, eventIds) = readyForWriting(accountId, createIfMissing = !blank) ?: return
 
         val index = eventIds.indexOfLast { it.firstOrNull()?.trim() == event.id }
         val now = clock.now()
@@ -132,7 +187,8 @@ class NotesStore(
         val flow = stateFlow(accountId)
         val current = (flow.value as? NotesState.Loaded)?.notes.orEmpty()
         val updated = if (blank) current - event.id else current + (event.id to Note(event.id, text, Instant.fromEpochSeconds(now.epochSeconds)))
-        flow.value = NotesState.Loaded(updated, (flow.value as? NotesState.Loaded)?.loadedAt ?: now)
+        val loaded = flow.value as? NotesState.Loaded
+        flow.value = NotesState.Loaded(updated, loaded?.loadedAt ?: now, loaded?.template.orEmpty())
     }
 
     private suspend fun loadLocked(accountId: String) {
@@ -178,10 +234,11 @@ class NotesStore(
                 if (note == null) notes.remove(eventId) else notes[eventId] = note
             }
         }
-        flow.value = NotesState.Loaded(notes, clock.now())
+        val settings = readRows(accountId, spreadsheetId, SheetSettings.ALL_ROWS_RANGE).orEmpty()
+        flow.value = NotesState.Loaded(notes, clock.now(), SheetSettings.value(settings, SheetSettings.NOTE_TEMPLATE))
     }
 
-    /** The rows of [range] in the "Notes" tab, or `null` if the spreadsheet has no tab of that name. */
+    /** The rows of [range], or `null` if the spreadsheet has no tab of the name the range starts with. */
     private suspend fun readRows(accountId: String, spreadsheetId: String, range: String): List<List<String>>? = try {
         sheets.readRange(accountId, spreadsheetId, range)
     } catch (e: GoogleApiException.Unexpected) {
@@ -242,6 +299,16 @@ class NotesStore(
 
         private const val BAD_REQUEST = 400
         private val COLUMN_WIDTHS = listOf(200, 240, 480, 180, 280, 260)
+
+        /** Adds the tab that holds what an account's devices share besides the notes. */
+        fun addSettingsTabRequest(): JsonObject = buildJsonObject {
+            putJsonObject("addSheet") {
+                putJsonObject("properties") {
+                    put("title", SheetSettings.SHEET_TITLE)
+                    putJsonObject("gridProperties") { put("frozenRowCount", 1) }
+                }
+            }
+        }
 
         /** One atomic batch that names the tab, writes the header and makes the sheet pleasant to read by hand. */
         fun initialisationRequests(sheetId: Int): List<JsonObject> = buildList {

@@ -57,6 +57,74 @@ class NotesStoreTest : FunSpec({
         NoteRowCodec.isHeader(header.dropLast(1)) shouldBe false
     }
 
+    fun Fixture.template(): String = (store.state(ACC).value as NotesState.Loaded).template
+
+    test("a spreadsheet without a settings tab has no template") {
+        val f = Fixture()
+        f.drive.existing(ACC, "s", header, listOf("", "", "hello", "", "ev-1", ""))
+        f.store.load(ACC)
+        f.template() shouldBe ""
+        f.notes().keys shouldBe setOf("ev-1")
+    }
+
+    test("the first template adds the settings tab; later ones overwrite the same row") {
+        val f = Fixture()
+        f.drive.existing(ACC, "s", header)
+        f.store.load(ACC)
+
+        f.store.saveTemplate(ACC, "## Agenda\n\n- ") shouldBe SaveResult(createdNewSheet = false)
+        f.template() shouldBe "## Agenda\n\n- "
+        f.sheets.tabRows("s", "Settings") shouldBe listOf(listOf("Setting", "Value"), listOf("Note template", "## Agenda\n\n- "))
+        f.sheets.batchUpdates.count { (_, requests) -> requests.any { "addSheet" in it } } shouldBe 1
+
+        f.store.saveTemplate(ACC, "Questions:")
+        f.sheets.tabRows("s", "Settings") shouldBe listOf(listOf("Setting", "Value"), listOf("Note template", "Questions:"))
+        f.sheets.batchUpdates.count { (_, requests) -> requests.any { "addSheet" in it } } shouldBe 1
+        f.sheets.rows("s") shouldBe listOf(header)
+    }
+
+    test("the template is read by another device, and saving a note keeps it") {
+        val f = Fixture()
+        f.drive.existing(ACC, "s", header)
+        f.sheets.addTab("s", "Settings", listOf("Setting", "Value"), listOf("Something else", "x"), listOf(" note TEMPLATE ", "Questions:"))
+        f.store.load(ACC)
+        f.template() shouldBe "Questions:"
+
+        f.store.save(ACC, meeting, "hello")
+        f.template() shouldBe "Questions:"
+
+        // A setting this version does not know stays where it is.
+        f.store.saveTemplate(ACC, "Changed")
+        f.sheets.tabRows("s", "Settings") shouldBe
+            listOf(listOf("Setting", "Value"), listOf("Something else", "x"), listOf("Note template", "Changed"))
+    }
+
+    test("a blank template clears the stored one, and creates nothing where there is none") {
+        val f = Fixture()
+        f.store.load(ACC)
+        f.store.saveTemplate(ACC, "  ")
+        f.drive.created shouldBe 0
+
+        f.store.saveTemplate(ACC, "Questions:")
+        f.drive.created shouldBe 1
+        f.sheets.title("sheet-1") shouldBe "Notes"
+        f.store.saveTemplate(ACC, " \n ")
+        f.template() shouldBe ""
+        f.sheets.tabRows("sheet-1", "Settings") shouldBe listOf(listOf("Setting", "Value"), listOf("Note template", ""))
+
+        f.store.load(ACC)
+        f.template() shouldBe ""
+    }
+
+    test("a template is refused when the sheet's layout is not recognised, and when it is too long") {
+        val f = Fixture()
+        f.drive.existing(ACC, "s", listOf("Budget", "2026"), title = "Budget")
+        f.store.load(ACC)
+        shouldThrow<NotesUnavailableException> { f.store.saveTemplate(ACC, "x") }
+        f.sheets.tabRows("s", "Settings") shouldBe null
+        shouldThrow<IllegalArgumentException> { f.store.saveTemplate(ACC, "x".repeat(Note.MAX_LENGTH + 1)) }
+    }
+
     test("loading an account without a sheet gives no notes and creates nothing") {
         val f = Fixture()
         f.store.state(ACC).value shouldBe NotesState.NotLoaded
