@@ -31,12 +31,10 @@ jobs:
           - name: Web
             os: ubuntu-latest
             tasks: ":shared:wasmJsTest :webApp:build"
-          # macOS is required to compile and test the iOS targets. The runner has little memory, so one task at a time.
+          # macOS is required to compile and test the iOS targets.
           - name: iOS
             os: macos-latest
-            tasks: >-
-              :shared:iosSimulatorArm64Test :shared:compileKotlinIosArm64 :shared:compileTestKotlinIosArm64
-              --max-workers=1
+            tasks: ":shared:iosSimulatorArm64Test :shared:compileKotlinIosArm64 :shared:compileTestKotlinIosArm64"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -52,6 +50,8 @@ jobs:
   dependencies:
     # Sends the dependency graph to GitHub, which Dependabot alerts are based on. Only for what is on main.
     name: Submit dependencies
+    # Only for a commit that builds and passes its tests on every platform.
+    needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     # macOS, so that the dependencies of the iOS targets are resolved as well.
     runs-on: macos-latest
