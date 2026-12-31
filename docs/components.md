@@ -978,9 +978,9 @@ makes what the system draws around the app agree with the choice:
 | Desktop | Nothing can be set per window in Java. On macOS the title bar follows the system setting (`apple.awt.application.appearance=system`), also when the app is set to light or dark |
 | Web | Nothing; the loading page follows the browser's colour scheme |
 
-The dark colour scheme sets every Material role. The light scheme does not yet,
-so a few surfaces there (the drawer, notices, selected rows, dialogs) still
-show Material's default lavender.
+Both colour schemes set every Material role. A role that is left out falls back
+to Material's default lavender, which once showed in the drawer, notices,
+selected rows and dialogs.
 
 ---
 
