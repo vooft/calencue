@@ -894,10 +894,14 @@ Note editor:
   (`AppSettings.noteEditorMode`):
   - **Formatted** (the default): `ui.NoteEditor` shows the note as it reads, in
     the `richeditor-compose` editor, with buttons for bold, italic,
-    strikethrough, code, two heading levels, bulleted, numbered and check
-    lists, and quotes. Typing Markdown marks formats as well. Links are made by
-    typing an address; other links, tables and code blocks are written in the
-    Markdown mode and shown here.
+    strikethrough, code, links, two heading levels, bulleted, numbered and
+    check lists, and quotes; the buttons wrap where the panel is narrow.
+    Typing Markdown marks formats as well. The link button asks for an address
+    (`notes.normalizeLinkAddress` completes `example.com` and a mail address,
+    and accepts web and mail addresses only) and, at a cursor, for the link's
+    text; on a link it changes or removes it. Tables and code blocks are
+    written in the Markdown mode and shown here. Headings are drawn smaller
+    than the library's defaults, to suit the panel.
   - **Markdown**: the source in a monospaced plain text field.
 - The view model's draft is always the Markdown source. The formatted editor
   writes Markdown in its own way (`-` for bullets, one empty line between
@@ -907,6 +911,10 @@ Note editor:
   references before the editor reads a note, so that `List<String>` and
   `&amp;` are shown and kept as written; `notes.tidyEditorMarkdown` shortens
   what the editor writes. Formulas are not read, and images are not loaded.
+- Where the panel stands beside the week, a button in its header switches it
+  between its usual width and a wider one (up to 760 dp or 60% of the window),
+  and the note field may grow to the height the window leaves. The choice
+  lasts until the app is closed.
 - Under it: "Last saved" with the note's update time, and a character counter
   that appears from 45,000 characters. Input beyond 50,000 is rejected.
 - **Save** is enabled when the draft differs from the saved text. `Ctrl+Enter`

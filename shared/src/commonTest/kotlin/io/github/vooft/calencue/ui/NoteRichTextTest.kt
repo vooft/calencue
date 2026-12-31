@@ -56,6 +56,26 @@ class NoteRichTextTest : FunSpec({
         state.toNoteMarkdown() shouldBe "- **hello** world"
     }
 
+    test("a link is put on the chosen text, added at the cursor, changed and removed") {
+        val state = noteRichTextState("see docs today")
+        state.applyLink(TextRange(4, 8), text = "", address = "https://example.com/docs", replacesLink = false)
+        state.toNoteMarkdown() shouldBe "see [docs](https://example.com/docs) today"
+
+        state.applyLink(TextRange(6), text = "", address = "https://example.org", replacesLink = true)
+        state.toNoteMarkdown() shouldBe "see [docs](https://example.org) today"
+
+        state.removeLinkAt(TextRange(6))
+        state.toNoteMarkdown() shouldBe "see docs today"
+
+        val empty = noteRichTextState("")
+        empty.applyLink(TextRange(0), text = "the plan", address = "https://example.com/plan", replacesLink = false)
+        empty.toNoteMarkdown() shouldBe "[the plan](https://example.com/plan)"
+
+        val bare = noteRichTextState("")
+        bare.applyLink(TextRange(0), text = " ", address = "https://example.com/plan", replacesLink = false)
+        bare.toNoteMarkdown() shouldBe "<https://example.com/plan>"
+    }
+
     test("an image address is kept") {
         rewritten("![plan](https://example.com/plan.png)") shouldBe "![plan](https://example.com/plan.png)"
     }
