@@ -131,15 +131,16 @@ class EventPanelViewModel(
         }
     }
 
+    /** Stores the draft. The panel closes once it is stored, unless typing went on in the meantime. */
     fun save() {
         val current = _state.value ?: return
-        if (current.canSave) write(current.event, current.draft)
+        if (current.canSave) write(current.event, current.draft, closeWhenStored = true)
     }
 
     /** Clears the stored note, whatever the draft says. */
     fun delete() {
         val current = _state.value ?: return
-        if (current.canDelete) write(current.event, "")
+        if (current.canDelete) write(current.event, "", closeWhenStored = false)
     }
 
     fun dismissSheetRecreated() {
@@ -152,7 +153,7 @@ class EventPanelViewModel(
         reloadIfStale()
     }
 
-    private fun write(event: CalendarEvent, text: String) {
+    private fun write(event: CalendarEvent, text: String, closeWhenStored: Boolean) {
         _state.update { if (it?.event?.id == event.id) it.copy(saveState = SaveState.Saving) else it }
         scope.launch {
             val accountId = accounts.state.value.activeAccountId
@@ -173,6 +174,7 @@ class EventPanelViewModel(
                 when {
                     current == null || current.event.id != event.id -> current
                     outcome != SaveState.Saved -> current.copy(saveState = outcome)
+                    closeWhenStored && current.draft == text -> null
                     // Typing may have continued while the save was running; such a draft is kept.
                     else -> current.copy(savedText = stored, draft = if (current.draft == text) stored else current.draft, saveState = outcome)
                 }

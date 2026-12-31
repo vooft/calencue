@@ -914,8 +914,10 @@ Note editor:
 - **Delete note** appears when a saved note exists and asks for confirmation.
   It saves blank text.
 - While saving, the field is read-only and the button shows progress. On
-  success the panel stays open and shows "Saved". On failure the draft is
-  kept, the error is shown and Save becomes Retry.
+  success of a save the panel closes; if typing went on while the save was
+  running it stays open with that draft. After a delete it stays open and
+  shows "Saved". On failure the draft is kept, the error is shown and Save
+  becomes Retry.
 - Closing the panel, selecting another event, changing week or switching
   account with unsaved changes asks: Save, Discard or Cancel.
 - Opening the panel re-reads the notes sheet first if the in-memory notes are

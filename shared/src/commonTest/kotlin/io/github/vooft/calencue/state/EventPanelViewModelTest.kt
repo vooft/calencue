@@ -69,9 +69,8 @@ class EventPanelViewModelTest : FunSpec({
             panelState().saveState shouldBe SaveState.Saving
             run()
 
-            panelState().saveState shouldBe SaveState.Saved
-            panelState().savedText shouldBe "Bring the numbers"
-            panelState().isDirty shouldBe false
+            panel.state.value shouldBe null
+            panel.confirmDiscard.value shouldBe false
             storedNotes() shouldBe mapOf("m1" to "existing", "m2" to "Bring the numbers")
             weekViewModel.state.value.notedEventIds shouldBe setOf("m1", "m2")
             sheets.rows("s").last()[1] shouldBe "Review"
@@ -96,7 +95,7 @@ class EventPanelViewModelTest : FunSpec({
             sheets.failure = null
             panel.save()
             run()
-            panelState().saveState shouldBe SaveState.Saved
+            panel.state.value shouldBe null
             storedNotes() shouldBe mapOf("m1" to "changed")
         }
     }
@@ -126,8 +125,7 @@ class EventPanelViewModelTest : FunSpec({
             panel.updateDraft("   ")
             panel.save()
             run()
-            panelState().savedText shouldBe ""
-            panelState().draft shouldBe ""
+            panel.state.value shouldBe null
             storedNotes() shouldBe emptyMap()
         }
     }
@@ -272,7 +270,7 @@ class EventPanelViewModelTest : FunSpec({
             panel.save()
             run()
 
-            panelState().saveState shouldBe SaveState.Saved
+            panel.state.value shouldBe null
             panel.sheetRecreated.value shouldBe true
             panel.dismissSheetRecreated()
             panel.sheetRecreated.value shouldBe false
