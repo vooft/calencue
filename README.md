@@ -115,6 +115,11 @@ later. The desktop app can also be started with `--test-reminder`:
 open desktopApp/build/compose/binaries/main/app/CalenCue.app --args --test-reminder   # packaged macOS app
 ```
 
+A note written on one device reaches the reminders of another only when that
+other device next looks: when its app is opened, every fifteen minutes while it
+runs, or at a background refresh. An iPhone that stays locked may not look for
+hours, so open the app there after writing notes elsewhere.
+
 When a reminder does not arrive, the app's console output says why: lines
 starting with `[calencue]` and containing `Reminders:` name every reminder that
 was added, changed or removed, and the reason an event with a note got none.

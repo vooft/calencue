@@ -67,6 +67,7 @@ class ReminderScheduler(
     /** Timed events of the coming days per account, as of the last successful refresh. */
     private val upcoming = mutableMapOf<String, List<CalendarEvent>>()
     private var refreshJob: Job? = null
+    private var lastRefreshAt: Instant? = null
 
     /** The plan handed to the platform last, by event id; only for telling in the log what a new plan changes. */
     private var scheduled: Map<String, Reminder> = emptyMap()
@@ -156,6 +157,18 @@ class ReminderScheduler(
         scope.launch { settings.setReminderLeadMinutes(minutes) }
     }
 
+    /**
+     * The app became visible. Notes written on another device are only found by looking, and the periodic look
+     * does not run while the app is suspended, so this catches up at once.
+     */
+    fun onForeground() {
+        scope.launch {
+            if (!notifier.isSupported || !settings.remindersEnabled.value || refreshJob?.isActive == true) return@launch
+            val last = lastRefreshAt
+            if (last == null || clock.now() - last > STALE_AFTER) startRefresh("the app came to the foreground")
+        }
+    }
+
     /** Reloads the upcoming events and notes and reschedules; returns when that is done. For background wake-ups. */
     suspend fun refreshNow() {
         if (!notifier.isSupported) return
@@ -209,6 +222,7 @@ class ReminderScheduler(
             }
         }
         apply()
+        lastRefreshAt = clock.now()
     }
 
     private suspend fun loadUpcoming(accountId: String, now: Instant): List<CalendarEvent> = coroutineScope {
@@ -332,6 +346,9 @@ class ReminderScheduler(
     companion object {
         /** How far ahead events are fetched. Long enough to survive days without a background refresh. */
         val HORIZON = 7.days
+
+        /** Coming to the foreground refreshes the reminders when the last refresh is older than this. */
+        val STALE_AFTER = 1.minutes
 
         /** How often reminders are refreshed while the app is running. */
         val REFRESH_INTERVAL = 15.minutes
