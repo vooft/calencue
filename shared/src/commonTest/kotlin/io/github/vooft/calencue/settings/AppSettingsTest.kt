@@ -15,11 +15,18 @@ class AppSettingsTest : FunSpec({
         settings.weekStart.value shouldBe DayOfWeek.MONDAY
         settings.timeFormat.value shouldBe TimeFormat.H24
         settings.theme.value shouldBe ThemeMode.SYSTEM
+        settings.noteEditorMode.value shouldBe NoteEditorMode.FORMATTED
         settings.accounts shouldBe emptyList()
         settings.activeAccountId shouldBe null
         settings.calendarVisibility("a") shouldBe emptyMap()
         settings.remindersEnabled.value shouldBe false
         settings.reminderLeadMinutes.value shouldBe 10
+    }
+
+    test("the note editor mode is kept") {
+        val storage = MapSettings()
+        AppSettings(storage, AppJson).setNoteEditorMode(NoteEditorMode.MARKDOWN)
+        AppSettings(storage, AppJson).noteEditorMode.value shouldBe NoteEditorMode.MARKDOWN
     }
 
     test("reminder settings are kept, and an unsupported lead time is rejected") {

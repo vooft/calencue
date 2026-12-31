@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-CalenCue is a Kotlin Compose Multiplatform app (desktop JVM, web Wasm, Android, iOS) that shows a read-only Google Calendar week view and lets the user attach one private plain-text note to each event. Notes are rows in a Google Sheet in the user's own Drive. There is no backend: every client talks to Google directly.
+CalenCue is a Kotlin Compose Multiplatform app (desktop JVM, web Wasm, Android, iOS) that shows a read-only Google Calendar week view and lets the user attach one private Markdown note to each event. Notes are rows in a Google Sheet in the user's own Drive. There is no backend: every client talks to Google directly.
 
 The design is specified in `docs/`, and code is expected to match it:
 
@@ -61,7 +61,7 @@ Invariants that span several files:
 
 - Everything is scoped to an account (Google `sub`). Switching the active account discards in-memory calendars, events and notes.
 - Calendar is never written. Events load with `singleEvents=true`, and the occurrence's event id alone is the note key.
-- The notes sheet is located by Drive `appProperties`, not by name. Rows are never deleted, inserted in the middle or reordered; clearing a note blanks its text. Values are written raw. A save re-reads the event-id column to find its row. Concurrent edits are last write wins by design.
+- The notes sheet is located by Drive `appProperties`, not by name. Rows are never deleted, inserted in the middle or reordered; clearing a note blanks its text. Values are written raw; a note's text is its Markdown source, and the formatted editor (`ui.NoteEditor`, built on `richeditor-compose`) only replaces it when something is edited there. A save re-reads the event-id column to find its row. Concurrent edits are last write wins by design.
 - Nothing is cached on disk except preferences and sign-in tokens. Pending reminders are handed to the operating system and are the one place where event titles outlive the app's memory.
 - Tokens and note text are never logged, and note text never goes into a notification.
 - Reminders cover every signed-in account, only events with a note, and only calendars shown in the week view; there is no server, so they are local notifications refreshed by the app itself.

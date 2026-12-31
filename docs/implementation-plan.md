@@ -23,6 +23,7 @@ Android and a physical iOS device have not been tried yet.
 | Accounts and sign-in | Done for all four platforms: PKCE with a loopback listener on desktop, PKCE with `ASWebAuthenticationSession` and the Keychain on iOS, the Play services authorization API on Android, Google Identity Services on the web |
 | Google API layer, calendar repository, notes store | Done, tested against in-memory fakes and a mock HTTP engine |
 | Refresh coordinator, state holders, screens | Done; screens are rendered off-screen by `:shared:jvmTest` into `shared/build/screenshots/` |
+| Markdown notes (D18) | Done on 2026-12-31: formatted and source editing in `ui.NoteEditor`; checked in unit tests and off-screen renders only, not yet typed into on any device |
 | Tests | Kotest 6.3.0; green on JVM, Android host, iOS simulator and Wasm |
 | CI | `.github/workflows/build.yaml` runs `./gradlew build` |
 | Licence and docs | MIT `LICENSE`, `README.md`, `PRIVACY.md` |
