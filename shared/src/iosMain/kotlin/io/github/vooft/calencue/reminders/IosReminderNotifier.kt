@@ -3,6 +3,7 @@ package io.github.vooft.calencue.reminders
 import io.github.vooft.calencue.util.Logger
 import kotlin.coroutines.resume
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
@@ -10,16 +11,19 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.datetime.TimeZone
 import platform.BackgroundTasks.BGAppRefreshTaskRequest
 import platform.BackgroundTasks.BGTaskScheduler
 import platform.Foundation.NSDate
 import platform.Foundation.NSError
 import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.timeIntervalSince1970
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNAuthorizationStatusDenied
 import platform.UserNotifications.UNAuthorizationStatusNotDetermined
 import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotification
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNTimeIntervalNotificationTrigger
@@ -33,6 +37,9 @@ import platform.UserNotifications.UNUserNotificationCenter
 class IosReminderNotifier(private val clock: Clock, private val logger: Logger) : ReminderNotifier {
     private val center: UNUserNotificationCenter get() = UNUserNotificationCenter.currentNotificationCenter()
 
+    /** Deliveries already mentioned in the log, as identifier and time. */
+    private val reportedDeliveries = mutableSetOf<Pair<String, Long>>()
+
     override val isSupported: Boolean = true
     override val limitation: String =
         "iOS decides how often CalenCue may check for changes in the background, and stops it when you swipe the app away in the " +
@@ -45,6 +52,7 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
     }
 
     override suspend fun replaceAll(reminders: List<Reminder>) {
+        logDeliveries()
         // Only what is no longer wanted is removed; a request with a known identifier replaces the pending one.
         val wanted = reminders.map { it.eventId }.toSet()
         val pending = pendingIdentifiers()
@@ -107,6 +115,27 @@ class IosReminderNotifier(private val clock: Clock, private val logger: Logger) 
         center.getNotificationSettingsWithCompletionHandler { settings ->
             val status = settings?.authorizationStatus
             if (continuation.isActive) continuation.resume(status != UNAuthorizationStatusDenied && status != UNAuthorizationStatusNotDetermined)
+        }
+    }
+
+    /**
+     * Says which reminders iOS has shown and still lists in Notification Centre. The app does not run when a
+     * reminder comes due in the background, so this is the only trace of a delivery; one that the user has opened
+     * or cleared is gone from the list.
+     */
+    private suspend fun logDeliveries() {
+        val delivered = suspendCancellableCoroutine { continuation ->
+            center.getDeliveredNotificationsWithCompletionHandler { notifications ->
+                val seen = notifications.orEmpty().mapNotNull { it as? UNNotification }
+                    .map { it.request.identifier to (it.date.timeIntervalSince1970 * MILLIS_PER_SECOND).toLong() }
+                if (continuation.isActive) continuation.resume(seen)
+            }
+        }
+        val now = clock.now()
+        for (delivery in delivered) {
+            if (!reportedDeliveries.add(delivery)) continue
+            val at = logTime(Instant.fromEpochMilliseconds(delivery.second), now, TimeZone.currentSystemDefault())
+            logger.info("iOS: the reminder for event ${eventTag(delivery.first)} was delivered at $at and is in Notification Centre")
         }
     }
 

@@ -1107,7 +1107,9 @@ The scheduler logs what it does (`ReminderLog.kt` holds the wording):
 A log line never contains a title or note text. An event is named by a short
 tag derived from a hash of its id, and by its start and reminder times. The
 platform notifiers log what they hand to the system, when a reminder comes due
-where the app can observe it, and background wake-ups. `PrintLogger` prefixes
+where the app can observe it, and background wake-ups. The iOS app does not run
+when a reminder comes due in the background, so on its next plan it logs which
+reminders the system has delivered and still lists in Notification Centre. `PrintLogger` prefixes
 every line with the local time of day and writes it with `println`, except on
 iOS, where `NSLog` puts it into the system log: that is the only place where a
 line survives when no computer is attached.
