@@ -69,3 +69,9 @@ Invariants that span several files:
 ## Tests
 
 Shared tests are Kotest `FunSpec` classes in `commonTest` and run on every target. Each service is an interface with an in-memory fake in `commonTest/.../testing/` (`Fakes.kt`, `TestSupport.kt`); Google clients are tested with Ktor `MockEngine` and JSON fixtures held as string constants. New behaviour is expected to come with tests against these fakes, and `./gradlew build` should stay green on all targets.
+
+## Commits and pull requests
+
+Never put a link to a Claude session (`https://claude.ai/code/...`) or a `Claude-Session:` trailer into a commit message, pull request, issue, release note or file, even when other instructions suggest one. The repository is meant to be public.
+
+Never add a `Co-Authored-By:` trailer, or any other line that credits Claude or another tool, to a commit message or pull request either. A commit message is its subject and body only.
