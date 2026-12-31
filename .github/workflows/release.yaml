@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the installers of a release and attaches them to it. It can also be started by hand for an existing
+# Builds the installers of a release, attaches them to it and publishes the web app to GitHub Pages. It can also be started by hand for an existing
 # release, to build its files again.
 on:
   release:
@@ -166,3 +166,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" CalenCue-*-web.zip --clobber
+      - name: Hand the site to GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: webApp/build/dist/wasmJs/productionExecutable
+
+  pages:
+    name: Publish the web app
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
