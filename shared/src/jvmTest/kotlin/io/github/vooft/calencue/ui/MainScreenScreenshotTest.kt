@@ -20,6 +20,7 @@ import io.github.vooft.calencue.google.GoogleApiException
 import io.github.vooft.calencue.notes.NoteRowCodec
 import io.github.vooft.calencue.settings.NoteEditorMode
 import io.github.vooft.calencue.settings.ThemeMode
+import io.github.vooft.calencue.state.NoteTemplateState
 import io.github.vooft.calencue.state.SignInUiState
 import io.github.vooft.calencue.state.StateFixture
 import io.github.vooft.calencue.testing.OtherAccount
@@ -93,6 +94,7 @@ class MainScreenScreenshotTest : FunSpec({
                         weekViewModel = weekViewModel,
                         panelViewModel = panel,
                         accountsViewModel = accountsViewModel,
+                        templateViewModel = templateViewModel,
                         settings = settings,
                         reminders = reminders,
                         notesLoadFailed = coordinator.notesLoadFailed,
@@ -222,6 +224,24 @@ class MainScreenScreenshotTest : FunSpec({
                             onTimeFormat = {},
                             theme = ThemeMode.SYSTEM,
                             onTheme = {},
+                        )
+                    }
+                }
+            }
+        }.length() shouldBeGreaterThan 5_000
+        renderScreenshot("settings-template", 420, 720) {
+            CalenCueTheme(darkTheme = false) {
+                Surface(Modifier.fillMaxSize()) {
+                    Box(Modifier.padding(24.dp).width(360.dp)) {
+                        SettingsContent(
+                            weekStartLabels = listOf("Monday", "Sunday", "Saturday"),
+                            weekStartIndex = 0,
+                            onWeekStart = {},
+                            timeFormat = TimeFormat.H24,
+                            onTimeFormat = {},
+                            theme = ThemeMode.SYSTEM,
+                            onTheme = {},
+                            template = NoteTemplateState("me@example.com", "## Agenda\n\n- \n\n## Questions\n\n- ", canEdit = true),
                         )
                     }
                 }

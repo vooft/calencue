@@ -54,6 +54,7 @@ class StateFixture(
     val weekViewModel = WeekViewModel(coordinator, settings, accounts, notes, clock, zone, scope)
     val panel = EventPanelViewModel(notes, accounts, clock, scope, NoLogger)
     val accountsViewModel = AccountsViewModel(accounts, scope)
+    val templateViewModel = NoteTemplateViewModel(notes, accounts, scope, NoLogger)
 
     suspend fun signIn(account: Account = TestAccount) {
         authenticator.nextSignIn = SignInResult.Success(account)

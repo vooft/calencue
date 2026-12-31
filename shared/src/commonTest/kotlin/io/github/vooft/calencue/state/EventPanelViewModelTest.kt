@@ -46,6 +46,91 @@ class EventPanelViewModelTest : FunSpec({
         }
     }
 
+    suspend fun StateFixture.signedInWithTemplate(template: String = "Questions:") {
+        sheets.addTab("s", "Settings", listOf("Setting", "Value"), listOf("Note template", template))
+        signedInWithNote()
+    }
+
+    test("an event without a note starts with the template, which is not an unsaved change") {
+        stateFixture {
+            signedInWithTemplate()
+            panel.select(review)
+            run()
+            panelState().draft shouldBe "Questions:"
+            panelState().savedText shouldBe ""
+            panelState().isDirty shouldBe false
+            panelState().canSave shouldBe true
+            panelState().canDelete shouldBe false
+
+            // Nothing was typed, so nothing is asked.
+            panel.select(standup)
+            run()
+            panel.confirmDiscard.value shouldBe false
+            panelState().draft shouldBe "existing"
+            panelState().prefill shouldBe ""
+        }
+    }
+
+    test("the template can be saved as it is, or changed first") {
+        stateFixture {
+            signedInWithTemplate()
+            panel.select(review)
+            run()
+            panel.save()
+            run()
+            panel.state.value shouldBe null
+            storedNotes() shouldBe mapOf("m1" to "existing", "m2" to "Questions:")
+        }
+        stateFixture {
+            signedInWithTemplate()
+            panel.select(review)
+            run()
+            panel.updateDraft("Questions:\n- budget")
+            panelState().isDirty shouldBe true
+            panel.close()
+            panel.confirmDiscard.value shouldBe true
+            panel.discardChanges()
+            panel.state.value shouldBe null
+        }
+    }
+
+    test("discarding goes back to the template, and a refresh does not take it away") {
+        stateFixture {
+            signedInWithTemplate()
+            panel.select(review)
+            run()
+            panel.updateDraft("typed")
+            panel.select(standup)
+            panel.keepEditing()
+            panelState().draft shouldBe "typed"
+
+            panel.updateDraft("Questions:")
+            notes.load(TestAccount.id)
+            run()
+            panelState().draft shouldBe "Questions:"
+            panelState().isDirty shouldBe false
+        }
+    }
+
+    test("a template that arrives or changes while the panel is open replaces an untouched draft only") {
+        stateFixture {
+            signedInWithNote()
+            panel.select(review)
+            run()
+            panelState().draft shouldBe ""
+
+            notes.saveTemplate(TestAccount.id, "Questions:")
+            run()
+            panelState().draft shouldBe "Questions:"
+            panelState().isDirty shouldBe false
+
+            panel.updateDraft("my own text")
+            notes.saveTemplate(TestAccount.id, "Other")
+            run()
+            panelState().draft shouldBe "my own text"
+        }
+    }
+
     test("Save is enabled only while the draft differs from the stored note") {
         stateFixture {
             signedInWithNote()
