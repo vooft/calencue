@@ -26,6 +26,9 @@ compose.desktop {
         // heap starts small and grows as needed.
         jvmArgs += listOf("-XX:+UseSerialGC", "-Xms16m", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=20")
 
+        // On macOS a Java window has a light title bar whatever the system is set to, unless it is told to follow.
+        jvmArgs += "-Dapple.awt.application.appearance=system"
+
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "CalenCue"

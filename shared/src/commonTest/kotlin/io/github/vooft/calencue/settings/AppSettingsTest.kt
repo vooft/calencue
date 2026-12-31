@@ -23,6 +23,13 @@ class AppSettingsTest : FunSpec({
         settings.reminderLeadMinutes.value shouldBe 10
     }
 
+    test("the theme follows the system only when it is set to") {
+        ThemeMode.SYSTEM.isDark(systemIsDark = true) shouldBe true
+        ThemeMode.SYSTEM.isDark(systemIsDark = false) shouldBe false
+        ThemeMode.LIGHT.isDark(systemIsDark = true) shouldBe false
+        ThemeMode.DARK.isDark(systemIsDark = false) shouldBe true
+    }
+
     test("the note editor mode is kept") {
         val storage = MapSettings()
         AppSettings(storage, AppJson).setNoteEditorMode(NoteEditorMode.MARKDOWN)

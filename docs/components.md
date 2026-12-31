@@ -967,6 +967,21 @@ Material 3 with a Google-Calendar-like neutral scheme: white or near-black
 surfaces, blue primary, thin grey grid lines. Light and dark variants. Event
 colours come from the data, not the theme.
 
+The theme setting is system, light or dark, and system is the default; the app
+then follows the operating system as it changes. `ui.theme.PlatformThemeEffect`
+makes what the system draws around the app agree with the choice:
+
+| Platform | What follows the app's theme |
+|---|---|
+| iOS | The appearance of the app's windows is overridden, so the status bar and the keyboard match; with "system" nothing is overridden |
+| Android | The status and navigation bar icons; before the app draws itself, a day or night window background follows the system |
+| Desktop | Nothing can be set per window in Java. On macOS the title bar follows the system setting (`apple.awt.application.appearance=system`), also when the app is set to light or dark |
+| Web | Nothing; the loading page follows the browser's colour scheme |
+
+The dark colour scheme sets every Material role. The light scheme does not yet,
+so a few surfaces there (the drawer, notices, selected rows, dialogs) still
+show Material's default lavender.
+
 ---
 
 ## 12. Week Layout Engine (`ui.week`)
