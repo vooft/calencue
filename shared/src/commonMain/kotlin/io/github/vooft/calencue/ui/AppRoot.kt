@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.vooft.calencue.config.RequiredConfig
 import io.github.vooft.calencue.refresh.RefreshCoordinator
+import io.github.vooft.calencue.reminders.ReminderScheduler
 import io.github.vooft.calencue.state.AccountsViewModel
 import org.koin.compose.koinInject
 
@@ -30,15 +31,19 @@ fun AppRoot() {
             SignInScreen(signIn, onSignIn = accounts::addAccount, onCancel = accounts::cancelSignIn)
         } else {
             val coordinator = koinInject<RefreshCoordinator>()
-            LifecycleEventEffect(Lifecycle.Event.ON_START) { coordinator.onForeground() }
+            // Also what starts the reminder scheduler: it is created here, once someone is signed in.
+            val reminders = koinInject<ReminderScheduler>()
+            LifecycleEventEffect(Lifecycle.Event.ON_START) {
+                coordinator.onForeground()
+                reminders.onForeground()
+            }
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) { coordinator.onBackground() }
             MainScreen(
                 weekViewModel = koinInject(),
                 panelViewModel = koinInject(),
                 accountsViewModel = accounts,
                 settings = koinInject(),
-                // Also what starts the reminder scheduler: it is created here, once someone is signed in.
-                reminders = koinInject(),
+                reminders = reminders,
                 notesLoadFailed = coordinator.notesLoadFailed,
                 clock = koinInject(),
                 zone = koinInject(),

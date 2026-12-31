@@ -414,8 +414,10 @@ All-day events get no reminder. A reminder whose time has already passed is
 not sent late.
 
 The plan is recomputed when reminders are turned on, when an account signs in
-or out, every fifteen minutes while the app runs, and at every background
-wake-up. A saved or cleared note and a changed lead time update it from the
+or out, every fifteen minutes while the app runs, when the app comes to the
+foreground after more than a minute, and at every background wake-up. A note
+written on another device is found only by one of these looks: nothing tells
+a sleeping device about it. A saved or cleared note and a changed lead time update it from the
 events already in memory, without asking Google Calendar again, unless the
 note is for an event that is not in memory yet: that event was created since
 the last look, and the events are fetched again at once. If Google cannot be

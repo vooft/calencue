@@ -370,6 +370,47 @@ class ReminderSchedulerTest : FunSpec({
         }
     }
 
+    test("coming to the foreground finds a note written on another device, on any account") {
+        stateFixture {
+            calendar(TestAccount, "main", true, event("personal", "2026-12-29T15:00:00Z"))
+            calendar(OtherAccount, "work", true, event("standup", "2026-12-29T11:00:00Z"))
+            notesFor(TestAccount, "personal")
+            signIn(OtherAccount)
+            signIn(TestAccount)
+            enable()
+            scheduled() shouldBe listOf("personal")
+
+            // Fresh data: nothing to catch up on.
+            val requests = lookups().size
+            reminders.onForeground()
+            run()
+            lookups().size shouldBe requests
+
+            // Written on the laptop for the account that is not shown, while the phone was asleep.
+            notesFor(OtherAccount, "standup")
+            clock.instant += 2.minutes
+            reminders.onForeground()
+            run()
+
+            scheduled() shouldBe listOf("standup", "personal")
+            log.messages shouldContain "Reminders: looking up the events of the next 7 days, the app came to the foreground"
+        }
+    }
+
+    test("coming to the foreground does nothing while reminders are off") {
+        stateFixture {
+            calendar(TestAccount, "main", true, event("review", "2026-12-29T14:00:00Z"))
+            notesFor(TestAccount, "review")
+            signIn()
+
+            reminders.onForeground()
+            run()
+
+            lookups() shouldBe emptyList()
+            notifier.reminders shouldBe emptyList()
+        }
+    }
+
     test("a test reminder is due ten seconds later and leaves the real reminders alone") {
         stateFixture {
             calendar(TestAccount, "main", true, event("review", "2026-12-29T14:00:00Z"))
