@@ -142,6 +142,37 @@ from Gradle. Not yet seen: a reminder for a real event on any other platform,
 background refresh on iOS, anything on Android, Windows or Linux, and the
 packaged macOS app's own name and icon.
 
+## Releases
+
+Publishing a GitHub release whose tag is a version such as `v1.2.3` starts
+`.github/workflows/release.yaml`, which builds these files and attaches them to
+the release:
+
+| File | For |
+|---|---|
+| `CalenCue-1.2.3.dmg` | macOS on Apple silicon |
+| `CalenCue-1.2.3.msi` | Windows |
+| `calencue_1.2.3-1_amd64.deb` | Linux |
+| `CalenCue-1.2.3.apk` | Android |
+| `CalenCue-1.2.3-web.zip` | The web app, to be put on any static host |
+
+The workflow can also be started by hand for an existing release, which
+replaces its files. It reads these repository secrets:
+
+- `CALENCUE_GOOGLE_DESKTOP_CLIENT_ID`, `CALENCUE_GOOGLE_DESKTOP_CLIENT_SECRET`,
+  `CALENCUE_GOOGLE_IOS_CLIENT_ID` and `CALENCUE_GOOGLE_WEB_CLIENT_ID`: the OAuth
+  clients from [Setup](#setup). They are built into the released apps, so
+  anyone who downloads a release can read them out of it.
+- `CALENCUE_ANDROID_KEYSTORE_BASE64` (the keystore file, base64-encoded),
+  `CALENCUE_ANDROID_KEYSTORE_PASSWORD`, `CALENCUE_ANDROID_KEY_ALIAS` and
+  `CALENCUE_ANDROID_KEY_PASSWORD`: the key the Android app is signed with.
+  Without them a debug build is attached instead, in which Google sign-in does
+  not work.
+
+Not covered: nothing is signed or notarised for macOS or Windows, so both
+systems warn before opening the installer, and there is no iOS build, which
+needs a paid Apple developer account.
+
 ## Tests
 
 ```shell
