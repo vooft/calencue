@@ -166,23 +166,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" CalenCue-*-web.zip --clobber
-      - name: Hand the site to GitHub Pages
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: webApp/build/dist/wasmJs/productionExecutable
-
-  pages:
-    name: Publish the web app
-    needs: web
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deploy
-        uses: actions/deploy-pages@v4
+      # GitHub Pages serves the gh-pages branch. The branch holds the latest site only, as a single commit, so that
+      # the repository does not grow by a full web build with every release.
+      - name: Publish the site to the gh-pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          site="$RUNNER_TEMP/site"
+          mkdir "$site"
+          cp -R webApp/build/dist/wasmJs/productionExecutable/. "$site"
+          # Without this file Pages runs the site through Jekyll, which drops some files.
+          touch "$site/.nojekyll"
+          cd "$site"
+          git init --quiet --initial-branch=gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet -m "Publish the web app of release $TAG"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
