@@ -144,7 +144,8 @@ packaged macOS app's own name and icon.
 
 ## Releases
 
-Publishing a GitHub release whose tag is a version such as `v1.2.3` starts
+Publishing a GitHub release whose tag is a version of three numbers, such as
+`v1.2.3` or `0.2.3`, starts
 `.github/workflows/release.yaml`, which builds these files and attaches them to
 the release:
 
@@ -168,6 +169,9 @@ replaces its files. It reads these repository secrets:
   `CALENCUE_ANDROID_KEY_PASSWORD`: the key the Android app is signed with.
   Without them a debug build is attached instead, in which Google sign-in does
   not work.
+
+macOS does not accept a version that starts with 0, so the macOS app of a
+release 0.2.3 calls itself 1.2.3; the file is still named after the release.
 
 Not covered: nothing is signed or notarised for macOS or Windows, so both
 systems warn before opening the installer, and there is no iOS build, which
