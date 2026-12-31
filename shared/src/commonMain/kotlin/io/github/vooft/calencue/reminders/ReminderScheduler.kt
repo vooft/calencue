@@ -196,6 +196,7 @@ class ReminderScheduler(
 
     private suspend fun lookUpAndPlan(reason: String) {
         logger.info("Reminders: looking up the events of the next ${HORIZON.inWholeDays} days, $reason")
+        logger.info("Reminders: the lead time is ${settings.reminderLeadMinutes.value} min")
         val ids = accounts.state.value.accounts.map { it.id }
         (upcoming.keys - ids.toSet()).forEach(upcoming::remove)
         val now = clock.now()
