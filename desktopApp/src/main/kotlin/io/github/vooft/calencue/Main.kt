@@ -1,11 +1,11 @@
 package io.github.vooft.calencue
 
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ApplicationScope
@@ -20,9 +20,9 @@ import io.github.vooft.calencue.di.initKoin
 import io.github.vooft.calencue.reminders.DesktopNotifications
 import io.github.vooft.calencue.reminders.sendTestReminder
 import io.github.vooft.calencue.util.PrintLogger
+import org.jetbrains.skia.Image
 import java.awt.Dimension
 import kotlin.time.Clock
-import org.jetbrains.skia.Image
 
 private object Resources
 

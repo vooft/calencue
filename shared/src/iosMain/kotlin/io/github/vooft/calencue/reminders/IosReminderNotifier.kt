@@ -1,9 +1,6 @@
 package io.github.vooft.calencue.reminders
 
 import io.github.vooft.calencue.util.Logger
-import kotlin.coroutines.resume
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
@@ -29,6 +26,9 @@ import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
+import kotlin.coroutines.resume
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Hands reminders to iOS as local notifications, which it delivers whether or not the app is running.

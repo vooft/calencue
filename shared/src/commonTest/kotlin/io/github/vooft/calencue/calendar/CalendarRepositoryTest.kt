@@ -13,9 +13,9 @@ import io.github.vooft.calencue.google.EventDto
 import io.github.vooft.calencue.testing.FakeCalendarApi
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 
 class CalendarRepositoryTest : FunSpec({
     val week = Week(LocalDate(2026, 12, 28))
@@ -44,7 +44,15 @@ class CalendarRepositoryTest : FunSpec({
             CalendarInfo("me@x", "me@x", DEFAULT_EVENT_COLOR, CalendarGroup.MINE, isPrimary = true, visibleByDefault = true),
             CalendarInfo("alpha", "alpha", DEFAULT_EVENT_COLOR, CalendarGroup.MINE, isPrimary = false, visibleByDefault = false),
             CalendarInfo("z@x", "Zeta", 0xFF16A765, CalendarGroup.MINE, isPrimary = false, visibleByDefault = true),
-            CalendarInfo("colleague@x", "colleague@x", DEFAULT_EVENT_COLOR, CalendarGroup.OTHER, isPrimary = false, visibleByDefault = false, isFreeBusyOnly = true),
+            CalendarInfo(
+                "colleague@x",
+                "colleague@x",
+                DEFAULT_EVENT_COLOR,
+                CalendarGroup.OTHER,
+                isPrimary = false,
+                visibleByDefault = false,
+                isFreeBusyOnly = true,
+            ),
             CalendarInfo("holidays", "Holidays", DEFAULT_EVENT_COLOR, CalendarGroup.OTHER, isPrimary = false, visibleByDefault = false),
         )
     }

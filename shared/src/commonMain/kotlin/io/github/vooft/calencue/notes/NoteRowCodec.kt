@@ -3,11 +3,11 @@ package io.github.vooft.calencue.notes
 import io.github.vooft.calencue.domain.CalendarEvent
 import io.github.vooft.calencue.domain.EventTime
 import io.github.vooft.calencue.domain.Note
-import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /** Converts between notes and rows of the notes sheet. See docs/architecture.md, "Notes Storage". */
 object NoteRowCodec {

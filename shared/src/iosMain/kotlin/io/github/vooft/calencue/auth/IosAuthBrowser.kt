@@ -1,6 +1,5 @@
 package io.github.vooft.calencue.auth
 
-import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -12,6 +11,7 @@ import platform.UIKit.UIApplication
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
 import platform.darwin.NSObject
+import kotlin.coroutines.resume
 
 /**
  * iOS consent flow in the system's web authentication sheet. Google redirects to the client's

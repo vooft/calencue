@@ -3,6 +3,7 @@ package io.github.vooft.calencue.testing
 import io.github.vooft.calencue.auth.PkceCrypto
 import io.github.vooft.calencue.google.AppJson
 import io.github.vooft.calencue.google.createHttpClient
+import io.github.vooft.calencue.util.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -14,7 +15,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
-import io.github.vooft.calencue.util.Logger
 import kotlin.time.Clock
 import kotlin.time.Instant
 

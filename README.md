@@ -196,6 +196,16 @@ needs a paid Apple developer account.
 `:shared:jvmTest` also renders the screens off-screen to
 `shared/build/screenshots/`.
 
+Code quality is checked by the build as well:
+
+```shell
+./gradlew detekt         # static analysis; the changed rules are in config/detekt/detekt.yml
+./gradlew lintKotlin     # formatting, by the rules in .editorconfig
+./gradlew formatKotlin   # fixes the formatting where it can
+```
+
+Kotlin compiler warnings are errors on every target.
+
 ## Project Layout
 
 | Path | Contents |

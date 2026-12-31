@@ -1,6 +1,5 @@
 package io.github.vooft.calencue.domain
 
-import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -9,6 +8,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlin.time.Instant
 
 /** Seven consecutive days starting at [firstDay]. */
 data class Week(val firstDay: LocalDate) {

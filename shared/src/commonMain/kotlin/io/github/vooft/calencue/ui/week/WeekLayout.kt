@@ -3,7 +3,6 @@ package io.github.vooft.calencue.ui.week
 import io.github.vooft.calencue.domain.CalendarEvent
 import io.github.vooft.calencue.domain.EventTime
 import io.github.vooft.calencue.domain.Week
-import kotlin.time.Duration.Companion.hours
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -11,6 +10,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration.Companion.hours
 
 const val MINUTES_PER_DAY = 24 * 60
 

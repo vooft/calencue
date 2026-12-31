@@ -58,7 +58,14 @@ class GoogleHttpTest : FunSpec({
         var calls = 0
         val accounts = accountManagerWith(TestAccount, authenticator = authenticator)
         authenticator.tokens[id] = TokenResult.NeedsSignIn
-        val http = GoogleHttp(mockClient { calls++; respondJson("{}") }, accounts, AppJson)
+        val http = GoogleHttp(
+            mockClient {
+                calls++
+                respondJson("{}")
+            },
+            accounts,
+            AppJson,
+        )
         shouldThrow<GoogleApiException.Unauthorised> { http.request(id) { url("https://example.test/x") } }
         calls shouldBe 0
     }
@@ -72,7 +79,14 @@ class GoogleHttpTest : FunSpec({
         }
 
         var attempts = 0
-        val failing = GoogleHttp(mockClient { attempts++; throw IllegalStateException("boom") }, accountManagerWith(TestAccount), AppJson)
+        val failing = GoogleHttp(
+            mockClient {
+                attempts++
+                throw IllegalStateException("boom")
+            },
+            accountManagerWith(TestAccount),
+            AppJson,
+        )
         shouldThrow<GoogleApiException.Offline> { failing.request(id) { url("https://example.test/x") } }
         // GET requests are retried after transport failures.
         attempts shouldBe 4
@@ -106,7 +120,14 @@ class GoogleHttpTest : FunSpec({
     test("a server error is retried only for requests that are safe to repeat; rate limiting always is") {
         suspend fun attempts(requestMethod: HttpMethod, status: HttpStatusCode): Int {
             var calls = 0
-            val http = GoogleHttp(mockClient { calls++; respondJson("{}", status) }, accountManagerWith(TestAccount), AppJson)
+            val http = GoogleHttp(
+                mockClient {
+                    calls++
+                    respondJson("{}", status)
+                },
+                accountManagerWith(TestAccount),
+                AppJson,
+            )
             shouldThrow<GoogleApiException> {
                 http.request(id) {
                     method = requestMethod

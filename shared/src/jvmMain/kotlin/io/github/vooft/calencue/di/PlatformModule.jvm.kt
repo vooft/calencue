@@ -1,6 +1,5 @@
 package io.github.vooft.calencue.di
 
-import com.russhwolf.settings.PreferencesSettings as JavaPreferencesSettings
 import com.russhwolf.settings.Settings
 import io.github.vooft.calencue.auth.GoogleAuthenticator
 import io.github.vooft.calencue.auth.JvmPkceCrypto
@@ -14,9 +13,10 @@ import io.github.vooft.calencue.reminders.DesktopReminderNotifier
 import io.github.vooft.calencue.reminders.ReminderNotifier
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.java.Java
-import java.util.prefs.Preferences
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import java.util.prefs.Preferences
+import com.russhwolf.settings.PreferencesSettings as JavaPreferencesSettings
 
 private const val PREFERENCES_NODE = "io/github/vooft/calencue"
 

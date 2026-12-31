@@ -12,13 +12,13 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
-import kotlin.time.Instant
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlin.time.Instant
 
 class ApiClientsTest : FunSpec({
     val id = TestAccount.id
@@ -70,7 +70,8 @@ class ApiClientsTest : FunSpec({
             },
         )
 
-        val events = api.listEvents(id, "en.usa#holiday@group.v.calendar.google.com", Instant.parse("2026-12-28T00:00:00Z"), Instant.parse("2027-01-04T00:00:00Z"))
+        val events =
+            api.listEvents(id, "en.usa#holiday@group.v.calendar.google.com", Instant.parse("2026-12-28T00:00:00Z"), Instant.parse("2027-01-04T00:00:00Z"))
 
         events.map { it.id } shouldBe listOf("e1", "e2")
         events[0].start shouldBe EventDateDto(dateTime = "2026-12-29T15:00:00+01:00")

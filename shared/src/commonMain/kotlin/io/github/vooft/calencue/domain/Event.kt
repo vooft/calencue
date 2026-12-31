@@ -1,7 +1,7 @@
 package io.github.vooft.calencue.domain
 
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 sealed interface EventTime {
     /** An event with a start and end instant. */

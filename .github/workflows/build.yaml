@@ -22,10 +22,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Static analysis of every source set, the iOS ones included; nothing is compiled for it.
+          # Static analysis and the formatting check of every source set, the iOS ones included; nothing is
+          # compiled for either.
           - name: Code quality
             os: ubuntu-latest
-            tasks: "detekt"
+            tasks: "detekt lintKotlin"
           - name: Desktop
             os: ubuntu-latest
             tasks: ":shared:jvmTest :shared:jvmJar :desktopApp:build"

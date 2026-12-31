@@ -12,9 +12,9 @@ import io.github.vooft.calencue.google.CalendarApi
 import io.github.vooft.calencue.google.CalendarListEntryDto
 import io.github.vooft.calencue.google.EventDateDto
 import io.github.vooft.calencue.google.EventDto
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
 
 /** Turns Google Calendar data into the app's domain model. */
 class CalendarRepository(private val api: CalendarApi) {

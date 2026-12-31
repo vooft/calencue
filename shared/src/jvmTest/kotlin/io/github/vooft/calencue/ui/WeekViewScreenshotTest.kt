@@ -12,11 +12,11 @@ import io.github.vooft.calencue.ui.week.WeekView
 import io.github.vooft.calencue.ui.week.layoutWeek
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.longs.shouldBeGreaterThan
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 /** Renders the week view with sample data; the images are for visual review, the assertions only guard rendering. */
 class WeekViewScreenshotTest : FunSpec({

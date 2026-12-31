@@ -3,8 +3,8 @@ package io.github.vooft.calencue.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
-import java.io.File
 import org.jetbrains.skia.EncodedImageFormat
+import java.io.File
 
 /**
  * Renders [content] off-screen and writes it to `build/screenshots/<name>.png`, for looking at the UI without

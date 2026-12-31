@@ -15,10 +15,10 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import kotlinx.coroutines.async
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import kotlinx.coroutines.async
 
 private fun event(id: String, start: String, title: String = id) = EventDto(
     id = id,
@@ -72,7 +72,9 @@ class ReminderSchedulerTest : FunSpec({
     test("turning on asks for permission and schedules the events that have a note") {
         stateFixture {
             calendar(
-                TestAccount, "main", true,
+                TestAccount,
+                "main",
+                true,
                 event("review", "2026-12-29T14:00:00Z", title = "Design review"),
                 event("lunch", "2026-12-29T12:00:00Z"),
             )
@@ -162,7 +164,9 @@ class ReminderSchedulerTest : FunSpec({
     test("writing and clearing a note updates the reminders without asking Google Calendar again") {
         stateFixture {
             calendar(
-                TestAccount, "main", true,
+                TestAccount,
+                "main",
+                true,
                 event("review", "2026-12-29T14:00:00Z"),
                 event("retro", "2026-12-29T16:00:00Z"),
             )
@@ -346,7 +350,14 @@ class ReminderSchedulerTest : FunSpec({
         } finally {
             first.close()
         }
-        val held = Reminder("review", "Design review", "Starts at 14:00 · You have a note", Instant.parse("2026-12-29T13:50:00Z"), Instant.parse("2026-12-29T14:00:00Z"))
+        val held =
+            Reminder(
+                "review",
+                "Design review",
+                "Starts at 14:00 · You have a note",
+                Instant.parse("2026-12-29T13:50:00Z"),
+                Instant.parse("2026-12-29T14:00:00Z"),
+            )
         val restarted = StateFixture(storage = first.storage)
         try {
             restarted.calendar(TestAccount, "main", true, event("review", "2026-12-29T14:00:00Z", title = "Design review"))
@@ -472,7 +483,9 @@ class ReminderSchedulerTest : FunSpec({
     test("the log says what moved a reminder and why one was removed") {
         stateFixture {
             calendar(
-                TestAccount, "main", true,
+                TestAccount,
+                "main",
+                true,
                 event("review", "2026-12-29T14:00:00Z"),
                 event("retro", "2026-12-29T16:00:00Z"),
             )
@@ -517,7 +530,9 @@ class ReminderSchedulerTest : FunSpec({
     test("the log says once why an event with a note gets no reminder") {
         stateFixture {
             calendar(
-                TestAccount, "main", true,
+                TestAccount,
+                "main",
+                true,
                 event("soon", "2026-12-29T10:25:00Z"),
                 event("running", "2026-12-29T10:00:00Z"),
                 EventDto(id = "holiday", summary = "holiday", start = EventDateDto(date = "2026-12-30"), end = EventDateDto(date = "2026-12-31")),

@@ -12,7 +12,6 @@ import io.github.vooft.calencue.refresh.RefreshCoordinator
 import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.ui.week.WeekLayout
 import io.github.vooft.calencue.ui.week.layoutWeek
-import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +32,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 
 /**
  * Everything the main screen draws.
@@ -86,7 +86,12 @@ class WeekViewModel(
 
     val state: StateFlow<WeekUiState> =
         combine(week, coordinator.weekData, coordinator.loadState, activeNotes(accounts, notes), settings.timeFormat) {
-                week, data, loadState, notesState, timeFormat ->
+                week,
+                data,
+                loadState,
+                notesState,
+                timeFormat,
+            ->
             // Data of a week the user has just left is not shown under the new title.
             val current = data?.takeIf { it.week == week }
             WeekUiState(

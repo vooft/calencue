@@ -2,10 +2,10 @@ package io.github.vooft.calencue.domain
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import kotlin.time.Duration.Companion.hours
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlin.time.Duration.Companion.hours
 
 class WeekTest : FunSpec({
     // 2026-12-29 is a Tuesday.

@@ -51,11 +51,11 @@ import io.github.vooft.calencue.domain.formatTime
 import io.github.vooft.calencue.domain.formatTimeRange
 import io.github.vooft.calencue.ui.icons.AppIcons
 import io.github.vooft.calencue.ui.theme.NowIndicatorColor
-import kotlin.math.roundToInt
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.math.roundToInt
+import kotlin.time.Instant
 
 private const val HOURS_PER_DAY = 24
 private const val DEFAULT_FIRST_VISIBLE_HOUR = 7

@@ -17,11 +17,11 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.yield
+import kotlin.time.Duration.Companion.seconds
 
 private const val ALL_SCOPES =
     "openid https://www.googleapis.com/auth/userinfo.email " +

@@ -43,7 +43,8 @@ class AccountManager(
             val account = result.account
             update { state ->
                 val others = state.accounts.filterNot { it.id == account.id }
-                val accounts = if (others.size == state.accounts.size) state.accounts + account else state.accounts.map { if (it.id == account.id) account else it }
+                val isNew = others.size == state.accounts.size
+                val accounts = if (isNew) state.accounts + account else state.accounts.map { if (it.id == account.id) account else it }
                 state.copy(accounts = accounts, activeAccountId = account.id, status = state.status - account.id)
             }
         }

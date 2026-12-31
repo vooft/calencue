@@ -67,11 +67,11 @@ import io.github.vooft.calencue.state.NoteTemplateViewModel
 import io.github.vooft.calencue.state.WeekUiState
 import io.github.vooft.calencue.state.WeekViewModel
 import io.github.vooft.calencue.ui.week.WeekView
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 private val MediumBreakpoint = 600.dp
 private val ExpandedBreakpoint = 840.dp

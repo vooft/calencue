@@ -8,15 +8,15 @@ import io.github.vooft.calencue.notes.NotesState
 import io.github.vooft.calencue.notes.NotesStore
 import io.github.vooft.calencue.notes.NotesUnavailableException
 import io.github.vooft.calencue.util.Logger
-import kotlin.concurrent.Volatile
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 
 sealed interface SaveState {
     data object Idle : SaveState

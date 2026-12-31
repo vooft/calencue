@@ -12,10 +12,10 @@ import io.github.vooft.calencue.refresh.LoadState
 import io.github.vooft.calencue.testing.TestAccount
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlin.time.Duration.Companion.days
 
 class WeekViewModelTest : FunSpec({
     // The fixture's clock reads Tuesday 2026-12-29.

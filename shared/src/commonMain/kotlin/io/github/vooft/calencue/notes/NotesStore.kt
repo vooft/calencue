@@ -5,8 +5,6 @@ import io.github.vooft.calencue.domain.Note
 import io.github.vooft.calencue.google.DriveApi
 import io.github.vooft.calencue.google.GoogleApiException
 import io.github.vooft.calencue.google.SheetsApi
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +18,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 enum class NotesProblem {
     /** The header row is not the one the app writes; the sheet was probably restructured by hand. */

@@ -1,5 +1,8 @@
 package io.github.vooft.calencue.auth
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.awt.Desktop
 import java.io.IOException
 import java.net.InetAddress
@@ -10,9 +13,6 @@ import java.net.URI
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeSource
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 
 /**
  * Desktop consent flow: opens the system browser and receives Google's redirect on a temporary

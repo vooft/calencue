@@ -16,12 +16,12 @@ import io.github.vooft.calencue.google.EventDto
 import io.github.vooft.calencue.google.GoogleApiException
 import io.github.vooft.calencue.google.SheetsApi
 import io.github.vooft.calencue.settings.AppSettings
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.time.Instant
 
 val TestAccount = Account("acc-1", "me@example.com", "Me")
 val OtherAccount = Account("acc-2", "me@work.example", "Me at work")
@@ -83,6 +83,7 @@ class FakeCalendarApi : CalendarApi {
 class FakeDriveApi(private val sheets: FakeSheetsApi) : DriveApi {
     /** Per account, oldest first. */
     val files = mutableMapOf<String, MutableList<DriveFileDto>>()
+
     /** Ids of files moved to the trash: hidden from Drive, while the fake Sheets API goes on serving them. */
     val trashed = mutableSetOf<String>()
     var findCalls = 0

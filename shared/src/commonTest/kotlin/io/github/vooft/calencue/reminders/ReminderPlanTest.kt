@@ -5,11 +5,11 @@ import io.github.vooft.calencue.testing.allDayEvent
 import io.github.vooft.calencue.testing.timedEvent
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 class ReminderPlanTest : FunSpec({
     val now = Instant.parse("2026-12-29T10:00:00Z")

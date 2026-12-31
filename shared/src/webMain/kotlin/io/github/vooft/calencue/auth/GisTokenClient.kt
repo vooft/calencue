@@ -2,11 +2,11 @@
 
 package io.github.vooft.calencue.auth
 
-import kotlin.coroutines.resume
-import kotlin.js.ExperimentalWasmJsInterop
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
+import kotlin.js.ExperimentalWasmJsInterop
 
 // The functions below are the whole JavaScript surface of the web sign-in. They are written as single
 // expressions over plain strings, numbers and callbacks so that the same source compiles for both

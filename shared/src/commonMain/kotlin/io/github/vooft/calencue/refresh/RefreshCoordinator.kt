@@ -10,9 +10,6 @@ import io.github.vooft.calencue.google.GoogleApiException
 import io.github.vooft.calencue.notes.NotesStore
 import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.util.Logger
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -29,6 +26,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /**
  * What the week view shows.

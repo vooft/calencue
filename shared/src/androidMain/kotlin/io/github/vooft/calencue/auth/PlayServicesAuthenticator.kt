@@ -1,6 +1,5 @@
 package io.github.vooft.calencue.auth
 
-import android.accounts.Account as AndroidAccount
 import android.app.Activity
 import android.content.Context
 import com.google.android.gms.auth.api.identity.AuthorizationClient
@@ -15,13 +14,14 @@ import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import io.github.vooft.calencue.domain.Account
 import io.github.vooft.calencue.util.Logger
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import kotlinx.coroutines.suspendCancellableCoroutine
+import android.accounts.Account as AndroidAccount
 
 /**
  * Google sign-in through the Play services authorization API. Play services holds the grant and refreshes

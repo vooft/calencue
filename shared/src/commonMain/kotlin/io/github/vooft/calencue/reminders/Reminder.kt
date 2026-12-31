@@ -4,12 +4,12 @@ import io.github.vooft.calencue.domain.CalendarEvent
 import io.github.vooft.calencue.domain.EventTime
 import io.github.vooft.calencue.domain.TimeFormat
 import io.github.vooft.calencue.domain.formatTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 
 /**
  * A notification to show at [fireAt] for an event that has a note.

@@ -3,6 +3,7 @@ package io.github.vooft.calencue.di
 import io.github.vooft.calencue.auth.AccountManager
 import io.github.vooft.calencue.auth.UserInfoApi
 import io.github.vooft.calencue.calendar.CalendarRepository
+import io.github.vooft.calencue.google.AppJson
 import io.github.vooft.calencue.google.CalendarApi
 import io.github.vooft.calencue.google.DriveApi
 import io.github.vooft.calencue.google.GoogleHttp
@@ -10,20 +11,18 @@ import io.github.vooft.calencue.google.KtorCalendarApi
 import io.github.vooft.calencue.google.KtorDriveApi
 import io.github.vooft.calencue.google.KtorSheetsApi
 import io.github.vooft.calencue.google.SheetsApi
+import io.github.vooft.calencue.google.createHttpClient
 import io.github.vooft.calencue.notes.NotesStore
 import io.github.vooft.calencue.refresh.RefreshCoordinator
 import io.github.vooft.calencue.reminders.ReminderScheduler
+import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.state.AccountsViewModel
 import io.github.vooft.calencue.state.EventPanelViewModel
 import io.github.vooft.calencue.state.NoteTemplateViewModel
 import io.github.vooft.calencue.state.WeekViewModel
-import io.github.vooft.calencue.google.AppJson
-import io.github.vooft.calencue.google.createHttpClient
-import io.github.vooft.calencue.settings.AppSettings
 import io.github.vooft.calencue.util.Logger
 import io.github.vooft.calencue.util.PrintLogger
 import io.ktor.client.HttpClient
-import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +35,7 @@ import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
+import kotlin.time.Clock
 
 /** Qualifier of the `Settings` instance holding preferences. */
 val PreferencesSettings = named("preferences")

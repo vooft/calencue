@@ -65,3 +65,4 @@ kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", versio
 kotest = { id = "io.kotest", version.ref = "kotest" }
 ksp = "com.google.devtools.ksp:2.3.16"
 detekt = "dev.detekt:2.0.0-alpha.8"
+kotlinter = "org.jmailen.kotlinter:6.0.0"

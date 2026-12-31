@@ -3,8 +3,8 @@ package io.github.vooft.calencue.google
 import io.ktor.client.request.parameter
 import io.ktor.client.request.url
 import io.ktor.http.HttpMethod
-import kotlin.time.Instant
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 @Serializable
 data class CalendarListEntryDto(

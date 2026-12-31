@@ -174,7 +174,9 @@ fun SettingsContent(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(vertical = 4.dp),
             )
-            TextButton(onClick = onEditTemplate, enabled = template.canEdit) { Text(if (template.template.isBlank()) "Add a template" else "Edit the template") }
+            TextButton(onClick = onEditTemplate, enabled = template.canEdit) {
+                Text(if (template.template.isBlank()) "Add a template" else "Edit the template")
+            }
         }
 
         if (reminders != null) {

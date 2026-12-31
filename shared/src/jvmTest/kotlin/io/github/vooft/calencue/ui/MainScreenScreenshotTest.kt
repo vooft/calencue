@@ -205,7 +205,9 @@ class MainScreenScreenshotTest : FunSpec({
             CalenCueTheme(darkTheme = true) {
                 Surface(Modifier.fillMaxSize()) {
                     SignInScreen(
-                        SignInUiState(error = "CalenCue cannot work without permission to view events on your calendars. Sign in again and leave every box ticked."),
+                        SignInUiState(
+                            error = "CalenCue cannot work without permission to view events on your calendars. Sign in again and leave every box ticked.",
+                        ),
                         onSignIn = {},
                         onCancel = {},
                     )

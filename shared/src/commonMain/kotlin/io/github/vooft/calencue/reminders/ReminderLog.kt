@@ -2,10 +2,10 @@ package io.github.vooft.calencue.reminders
 
 import io.github.vooft.calencue.domain.CalendarEvent
 import io.github.vooft.calencue.domain.EventTime
-import kotlin.time.Duration
-import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration
+import kotlin.time.Instant
 
 /*
  * What the reminder log says about single events. A log line never carries a title or note text: an event is

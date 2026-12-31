@@ -19,14 +19,14 @@ import io.github.vooft.calencue.testing.MutableClock
 import io.github.vooft.calencue.testing.RecordingLogger
 import io.github.vooft.calencue.testing.TestAccount
 import io.github.vooft.calencue.util.NoLogger
-import kotlin.time.Duration
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.datetime.TimeZone
+import kotlin.time.Duration
+import kotlin.time.Instant
 
 /** The whole state layer over in-memory fakes, driven by a virtual-time scheduler. */
 class StateFixture(
