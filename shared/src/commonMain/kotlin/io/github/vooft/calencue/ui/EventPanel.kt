@@ -19,12 +19,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,6 +46,7 @@ import io.github.vooft.calencue.domain.Note
 import io.github.vooft.calencue.domain.ResponseStatus
 import io.github.vooft.calencue.domain.TimeFormat
 import io.github.vooft.calencue.domain.formatEventWhen
+import io.github.vooft.calencue.settings.NoteEditorMode
 import io.github.vooft.calencue.state.EventPanelState
 import io.github.vooft.calencue.state.SaveState
 import io.github.vooft.calencue.ui.icons.AppIcons
@@ -58,6 +59,7 @@ private const val COUNTER_THRESHOLD = Note.MAX_LENGTH - 5_000
  * Details of the selected event and the editor of its private note.
  *
  * @param calendarName Name of the calendar the event belongs to, if known.
+ * @param editorMode Whether the note is edited formatted or as Markdown source.
  * @param onEditorFocusChange Tells the screen whether typing currently goes into the note.
  */
 @Composable
@@ -66,6 +68,8 @@ fun EventPanel(
     calendarName: String?,
     zone: TimeZone,
     timeFormat: TimeFormat,
+    editorMode: NoteEditorMode,
+    onEditorModeChange: (NoteEditorMode) -> Unit,
     onDraftChange: (String) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -112,26 +116,35 @@ fun EventPanel(
             Row(Modifier.padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(AppIcons.Note, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(10.dp))
-                Text("Private note", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Private note",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                NoteEditorModeSwitch(editorMode, onEditorModeChange, Modifier.padding(end = 8.dp))
             }
 
-            OutlinedTextField(
-                value = state.draft,
-                onValueChange = onDraftChange,
-                enabled = state.notesAvailable,
-                placeholder = { Text(if (state.notesAvailable) "Only you can see this" else "Notes are turned off") },
-                minLines = 6,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp)
-                    .padding(end = 8.dp)
-                    .onFocusChanged { onEditorFocusChange(it.isFocused) }
-                    .onPreviewKeyEvent { key ->
-                        val isSaveShortcut = key.type == KeyEventType.KeyDown && key.key == Key.Enter && (key.isCtrlPressed || key.isMetaPressed)
-                        if (isSaveShortcut) onSave()
-                        isSaveShortcut
-                    },
-            )
+            // Keyed by the event, so that the formatted editor's undo history does not reach into another note.
+            key(event.id) {
+                NoteEditor(
+                    draft = state.draft,
+                    onDraftChange = onDraftChange,
+                    mode = editorMode,
+                    enabled = state.notesAvailable,
+                    placeholder = if (state.notesAvailable) "Only you can see this" else "Notes are turned off",
+                    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                    fieldModifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp)
+                        .onFocusChanged { onEditorFocusChange(it.hasFocus) }
+                        .onPreviewKeyEvent { key ->
+                            val isSaveShortcut = key.type == KeyEventType.KeyDown && key.key == Key.Enter && (key.isCtrlPressed || key.isMetaPressed)
+                            if (isSaveShortcut) onSave()
+                            isSaveShortcut
+                        },
+                )
+            }
 
             Row(Modifier.fillMaxWidth().padding(top = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

@@ -2,7 +2,7 @@
 
 CalenCue is a private notes layer on top of Google Calendar. It shows the
 user's calendar in a Google-Calendar-like view and lets them attach one
-plain-text note to each event. Notes are never written to Google Calendar; they
+note to each event, written in Markdown. Notes are never written to Google Calendar; they
 live in a Google Sheet in the user's own Google Drive.
 
 Related documents:
@@ -20,7 +20,7 @@ Related documents:
 - Week view of the active account's Google Calendar events, visually modelled
   on Google Calendar.
 - A calendar list ("My calendars" / "Other calendars") with show/hide toggles.
-- Exactly one plain-text note per event occurrence: create, edit, clear.
+- Exactly one note per event occurrence, written in Markdown: create, edit, clear.
 - A small icon on every event that has a note.
 - An optional reminder before every event that has a note, on Android, iOS
   and desktop (D17).
@@ -58,7 +58,7 @@ documents.
 | D6 | Web sign-in | No backend; the web app re-authorises about once an hour | Web keeps only short-lived access tokens |
 | D7 | Concurrent edits | Last write wins | No version columns, no conflict screen |
 | D8 | First version | Week view only | Day and month views come later |
-| D9 | Notes format | Plain text, one per event, permanently | A note is a single spreadsheet cell (50,000 character limit) |
+| D9 | Notes format | Text, one per event, permanently; read as Markdown since D18 | A note is a single spreadsheet cell (50,000 character limit) |
 | D10 | Scopes | Read-only Calendar plus `drive.file` | The app can only see Drive files it created itself |
 | D11 | Row lifetime | Rows are never deleted or reordered by the app; clearing a note blanks its text | Row positions stay stable, which keeps last-write-wins from corrupting other notes |
 | D12 | Note key | Event id alone, not calendar id plus event id | A note follows the event if it appears in several of the account's calendars or is moved between them |
@@ -67,6 +67,7 @@ documents.
 | D15 | Licence | MIT | Added with the open-source readiness work |
 | D16 | iOS verification | Simulator only for now | No Apple developer team or device provisioning needed in v1 |
 | D17 | Reminders (2026-12-30) | Local notifications only, no server; only for events with a note; one lead time from settings; the notification shows the event title and time and never the note text; Android, iOS and desktop, where desktop reminds only while the app is running | No push service; a change made elsewhere reaches a closed app only at its next background refresh |
+| D18 | Markdown notes (2026-12-31) | A note's text is Markdown source; it is edited formatted (the `richeditor-compose` library) or as source, a preference kept per device. This replaces "plain text, permanently" in D9 | Storage is unchanged: still one cell of text, and notes written as plain text stay valid. The formatted editor writes Markdown its own way, so it only replaces the text once something is edited there, and HTML tags and character references in a note are shown as text. Images are not loaded |
 
 ---
 

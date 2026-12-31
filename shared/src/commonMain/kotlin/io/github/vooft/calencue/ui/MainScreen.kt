@@ -109,6 +109,7 @@ fun MainScreen(
     val accounts by accountsViewModel.accountsState.collectAsState()
     val signIn by accountsViewModel.signIn.collectAsState()
     val notesFailed by notesLoadFailed.collectAsState()
+    val noteEditorMode by settings.noteEditorMode.collectAsState()
     val now by produceState(clock.now(), clock) {
         while (true) {
             delay(NowTick)
@@ -213,6 +214,8 @@ fun MainScreen(
                     calendarName = week.calendars.firstOrNull { it.id == panelState.event.calendarId }?.name,
                     zone = zone,
                     timeFormat = week.timeFormat,
+                    editorMode = noteEditorMode,
+                    onEditorModeChange = settings::setNoteEditorMode,
                     onDraftChange = panelViewModel::updateDraft,
                     onSave = panelViewModel::save,
                     onDelete = panelViewModel::delete,

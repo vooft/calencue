@@ -14,6 +14,9 @@ import kotlinx.serialization.json.Json
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** How a note is edited: formatted as it will read, or as its Markdown source. */
+enum class NoteEditorMode { FORMATTED, MARKDOWN }
+
 /** Typed access to the app's lightweight preferences. Tokens are stored elsewhere. */
 class AppSettings(private val settings: Settings, private val json: Json) {
     private val _weekStart = MutableStateFlow(readWeekStart())
@@ -24,6 +27,9 @@ class AppSettings(private val settings: Settings, private val json: Json) {
 
     private val _theme = MutableStateFlow(readEnum(KEY_THEME, ThemeMode.SYSTEM))
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
+
+    private val _noteEditorMode = MutableStateFlow(readEnum(KEY_NOTE_EDITOR_MODE, NoteEditorMode.FORMATTED))
+    val noteEditorMode: StateFlow<NoteEditorMode> = _noteEditorMode.asStateFlow()
 
     private val _remindersEnabled = MutableStateFlow(settings.getBoolean(KEY_REMINDERS_ENABLED, false))
 
@@ -55,6 +61,11 @@ class AppSettings(private val settings: Settings, private val json: Json) {
     fun setTimeFormat(format: TimeFormat) {
         settings.putString(KEY_TIME_FORMAT, format.name)
         _timeFormat.value = format
+    }
+
+    fun setNoteEditorMode(mode: NoteEditorMode) {
+        settings.putString(KEY_NOTE_EDITOR_MODE, mode.name)
+        _noteEditorMode.value = mode
     }
 
     fun setTheme(mode: ThemeMode) {
@@ -113,6 +124,7 @@ class AppSettings(private val settings: Settings, private val json: Json) {
         private const val KEY_WEEK_START = "weekStart"
         private const val KEY_TIME_FORMAT = "timeFormat"
         private const val KEY_THEME = "theme"
+        private const val KEY_NOTE_EDITOR_MODE = "noteEditorMode"
         private const val KEY_ACCOUNTS = "accounts"
         private const val KEY_ACTIVE_ACCOUNT = "activeAccountId"
         private val AccountsSerializer = ListSerializer(Account.serializer())

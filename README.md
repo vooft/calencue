@@ -3,7 +3,7 @@
 Private notes for your Google Calendar events.
 
 CalenCue shows your week the way Google Calendar does and lets you attach one
-plain-text note to any event. Notes are visible only to you: they are stored in
+note to any event. Notes are visible only to you: they are stored in
 a spreadsheet in your own Google Drive, not in the event, so other attendees
 never see them. Events with a note carry a small note icon.
 
@@ -165,7 +165,9 @@ packaged macOS app's own name and icon.
 ## Limitations
 
 - Week view only.
-- Plain-text notes, one per event, up to 50,000 characters.
+- Markdown notes, one per event, up to 50,000 characters, edited either
+  formatted or as Markdown source. The spreadsheet holds the Markdown source,
+  so a note written as plain text stays as it is.
 - The app cannot see a notes spreadsheet it did not create itself, so the
   sheet must be the one the app made (it can be renamed or moved).
 - Editing the same note on two devices at once: the last save wins.
